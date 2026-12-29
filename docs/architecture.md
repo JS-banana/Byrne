@@ -34,9 +34,9 @@ Next 静态示例    src/app/page.tsx → Example → App
 
 ## 从构建到首次运行
 
-1. Vite 先生成 `dist/index.html`。离线内容包括字体、图标、界面、第三方声明和脚本策略。额外的外部资源会令构建失败。
+1. Vite 先生成 `dist/index.html`。离线内容包括字体、图标、界面、[MIT 许可](../LICENSE)、第三方声明和脚本策略。额外的外部资源会令构建失败。
 2. [启动器构建](../scripts/build-launcher.mjs)将 HTML 作为字符串和 Node 入口打包为 `.yearbook/byrne.mjs`。产物限一个文件，运行时依赖仅允许 Node 内置模块。
-3. [静态示例](../src/app/page.tsx)读取这一份产物计算 SHA-256。[构建后处理](../scripts/seal.mjs)将其原样放进 `out/byrne.mjs`，并将离线 HTML 放入 `out/yearbook.html`。
+3. [静态示例](../src/app/page.tsx)读取这一份产物计算 SHA-256。[构建后处理](../scripts/seal.mjs)将其原样放进 `out/byrne.mjs`，并将离线 HTML 放入 `out/yearbook.html`。保留 `out/LICENSE.txt` 和 `out/third-party.txt`，后者另含当前 Next.js 版本的许可声明。
 4. [产物测试](../scripts/verify-build.ts)核对首页摘要和实际下载副本，逐页复算内联脚本哈希，检查离线模板、第三方声明和非法输入的失败路径。
 5. [提示词](../src/session/prompt.ts)取当前安全来源或本机预览地址，不复制页面参数或临时会话路径。Agent 按提示核对下载文件。摘要在本机处理。校验值和下载物来自同站，只用于匹配产物版本和发现传输变化。
 6. [浏览器测试](../tests/launcher.spec.ts)点击下载，独立计算校验值，在临时目录执行下载物并核对合成报告。开发站、直接打开的离线示例不分发远程启动器。

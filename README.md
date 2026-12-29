@@ -4,7 +4,7 @@
 
 ![年报示例有 1.85 亿 Tokens 和 186 个活跃日，流线与每日用量柱共用日期轴。](docs/preview.jpg)
 
-[桌面长页](docs/long-page.jpg) · [手机长页](docs/mobile.jpg) · [分享图对照](docs/posters.jpg) · [项目进展](docs/README.md)
+[桌面长页](docs/long-page.jpg) · [手机长页](docs/mobile.jpg) · [分享图对照](docs/posters.jpg) · [项目进展](docs/README.md) · [MIT 许可证](LICENSE)
 
 ## 生成自己的年报
 
@@ -24,9 +24,11 @@
 
 ## 本地体验与开发
 
-开发推荐使用 [Node.js 24](.nvmrc) 和 [package.json](package.json) 指定的 pnpm。在仓库根目录执行以下命令，可以预览带独立启动器的完整网站。
+开发推荐使用 [Node.js 24](.nvmrc) 和 [package.json](package.json) 指定的 pnpm。克隆仓库后运行以下命令，可以预览带独立启动器的完整网站。
 
 ```sh
+git clone https://github.com/JS-banana/Byrne.git
+cd Byrne
 pnpm install --frozen-lockfile
 pnpm build
 pnpm preview
@@ -43,3 +45,7 @@ pnpm test:webkit
 ```
 
 [贡献与工程规范](CONTRIBUTING.md) · [CI 运行记录](https://github.com/JS-banana/Byrne/actions/workflows/ci.yml) · [产品方案](docs/product.md) · [工程与发布](docs/architecture.md) · [合成摘要](docs/examples/leap-day.json) · [开发上下文](AGENTS.md)
+
+## 许可证
+
+Byrne 采用 [MIT 许可证](LICENSE)。分发时请保留版权和许可声明。第三方组件与字体沿用各自的许可证，详见[组件声明](src/third-party.txt)和 [Geist 字体许可](src/fonts/Geist-OFL.txt)。

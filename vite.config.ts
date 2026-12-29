@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import { notices } from './scripts/notices.mjs'
+import { offlineNotices } from './scripts/notices.mjs'
 
 export default defineConfig({
   plugins: [
@@ -33,7 +33,7 @@ export default defineConfig({
           html.source = html.source.replace(
             '</body>',
             () =>
-              `<template id="third-party">${notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</template></body>`,
+              `<template id="third-party">${offlineNotices.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</template></body>`,
           )
         },
       },

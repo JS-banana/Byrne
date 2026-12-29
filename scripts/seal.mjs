@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { notices } from './notices.mjs'
+import { siteNotices } from './notices.mjs'
 
 // A static export has no request-time nonces. Pin Next's inline hydration scripts
 // after the build, leaving the separately sealed standalone download untouched.
@@ -21,6 +21,7 @@ for (const page of pages) {
   )
 }
 await copyFile('dist/index.html', 'out/yearbook.html')
-await writeFile('out/third-party.txt', notices)
+await copyFile('LICENSE', 'out/LICENSE.txt')
+await writeFile('out/third-party.txt', siteNotices)
 
 await copyFile('.yearbook/byrne.mjs', 'out/byrne.mjs')

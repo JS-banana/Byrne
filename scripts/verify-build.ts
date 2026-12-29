@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
-import { notices } from './notices.mjs'
 
 const offline = await readFile('dist/index.html', 'utf8')
 const launcher = await readFile('out/byrne.mjs')
@@ -23,9 +22,22 @@ test('the offline download is self-contained and has one empty handoff slot', as
   const scripts = [...offline.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script>/gi)]
   assert.equal(scripts.length, 1)
   assert.doesNotMatch(scripts[0][1], /\bsrc\s*=/i)
-  const escaped = notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-  assert.ok(offline.includes(`<template id="third-party">${escaped}</template>`))
-  assert.ok(notices === (await readFile('out/third-party.txt', 'utf8')))
+})
+
+test('each distribution carries the project license and its third-party notices', async () => {
+  const license = await readFile('LICENSE', 'utf8')
+  assert.equal(await readFile('out/LICENSE.txt', 'utf8'), license)
+  const site = await readFile('out/third-party.txt', 'utf8')
+  assert.ok(site.includes(await readFile('node_modules/next/license.md', 'utf8')))
+  const embedded = offline.match(/<template id="third-party">([\s\S]*?)<\/template>/)?.[1]
+  assert.ok(embedded)
+  for (const file of ['LICENSE', 'src/third-party.txt', 'src/fonts/Geist-OFL.txt']) {
+    const text = await readFile(file, 'utf8')
+    if (file !== 'LICENSE') assert.ok(site.includes(text), file)
+    assert.ok(embedded.includes(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')), file)
+  }
+  // The launcher bundles the offline document as a JavaScript string.
+  assert.ok(launcher.includes(JSON.stringify(license).slice(1, -1)))
 })
 
 test('every exported HTML page pins its final inline scripts and disallows connections', async () => {

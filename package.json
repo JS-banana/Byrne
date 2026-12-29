@@ -1,6 +1,7 @@
 {
   "name": "byrne",
   "private": true,
+  "license": "MIT",
   "version": "0.2.0",
   "type": "module",
   "repository": "github:JS-banana/Byrne",
