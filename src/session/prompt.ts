@@ -27,7 +27,7 @@ export function agentPrompt(year: number, words: boolean, launcher?: Launcher) {
       ' 一致，再在该目录运行 node byrne.mjs ' +
       params +
       '。'
-    : '在本机 return-yearbook 项目目录确认已装依赖和 Tokscale，运行 pnpm build:offline，成功后运行 pnpm report ' +
+    : '在本机 Byrne 项目目录确认已装依赖和 Tokscale，运行 pnpm build:offline，成功后运行 pnpm report ' +
       params +
       '。'
   return (

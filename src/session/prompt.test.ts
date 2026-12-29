@@ -27,5 +27,7 @@ test('only secure origins and local previews can offer the hosted script', () =>
   }
   assert.equal(getLauncher('https://demo.test', digest.slice(1)), undefined)
   assert.equal(getLauncher('https://demo.test'), undefined)
-  assert.match(agentPrompt(2023, false), /pnpm report --year 2023/)
+  const source = agentPrompt(2023, false)
+  assert.match(source, /Byrne 项目目录/)
+  assert.match(source, /pnpm report --year 2023/)
 })

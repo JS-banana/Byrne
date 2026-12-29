@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, type Page, test } from '@playwright/test'
-import { fillPage } from '../scripts/launcher.mjs'
+import { fillPage } from '../scripts/launcher.ts'
 import { parseSummary } from '../src/session/summary.ts'
 
 function fixture(dates: string[], combined = false) {

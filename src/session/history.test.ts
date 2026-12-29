@@ -3,7 +3,7 @@ import { constants, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { parseArgs, runReport } from '../../scripts/launcher.mjs'
+import { parseArgs, runReport } from '../../scripts/launcher.ts'
 import { examplePrompts } from '../example.ts'
 import { localTerms } from './history.ts'
 import { decodeReport, SummaryError } from './summary.ts'

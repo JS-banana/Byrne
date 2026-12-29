@@ -146,7 +146,7 @@ function phraseIn(clause: string) {
   if (reply.test(phrase)) return phrase
   if (stop.has(phrase) || /^(?:就|是|这|那|个|这样|然后|还有|但是|可以|我们|你们)+$/.test(phrase))
     return
-  if (conversational.test(phrase) || phrase.length >= 4) return phrase
+  return conversational.test(phrase) || phrase.length >= 4 ? phrase : undefined
 }
 
 function wordsIn(clause: string, segmenter: Intl.Segmenter, words: Set<string>) {

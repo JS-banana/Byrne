@@ -36,7 +36,7 @@ pnpm report --stdin < docs/examples/leap-day.json
 
 ## 数据怎样进入页面
 
-1. [启动器](../scripts/launcher.mjs) 先检查离线模板。年报模式执行 `tokscale graph --offline --year YYYY --no-spinner`，等待上限 120 秒。以现有 [graph 适配器](../src/session/sources.ts) 可解析的输出为准，版本不兼容需在采集端处理。默认把覆盖程度记为未知。工具的离线选项说明见 [Tokscale 文档](https://github.com/junhoyeo/tokscale/blob/main/docs/offline.md)。离线数据源可能缺少远端记录和定价。
+1. [启动器](../scripts/launcher.ts) 先检查离线模板。年报模式执行 `tokscale graph --offline --year YYYY --no-spinner`，等待上限 120 秒。以现有 [graph 适配器](../src/session/sources.ts) 可解析的输出为准，版本不兼容需在采集端处理。默认把覆盖程度记为未知。工具的离线选项说明见 [Tokscale 文档](https://github.com/junhoyeo/tokscale/blob/main/docs/offline.md)。离线数据源可能缺少远端记录和定价。
 2. [校验器](../src/session/summary.ts) 只重建认可的字段，再把摘要编码到内存中的 HTML 副本。原始对话、路径、账户等不作为协议字段。Base64 只是传输编码。磁盘中的 `dist/index.html` 保持原样。
 3. 临时服务只在 `127.0.0.1` 的随机端口响应一次匹配路径的 GET，请求成功交付后关闭，未打开则 60 秒超时。响应指定不缓存和不发送来源。地址不含数据，拿到地址的本机程序仍可能抢先访问。请勿在日志、聊天或分享中粘贴它。
 4. [离线入口](../src/main.tsx) 读取并移除摘要节点，清理临时路径，重新校验后挂载报告。页面没有写入站点持久存储的步骤。结束查看会移除报告。刷新、过期或退出后要重新生成。浏览器扩展、截屏、另存网页和剪贴板仍可能保留信息。

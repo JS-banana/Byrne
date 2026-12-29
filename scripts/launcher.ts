@@ -2,12 +2,30 @@ import { execFile } from 'node:child_process'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { promisify } from 'node:util'
+import type { PromptStats } from '../src/data/prompts.ts'
 import { exampleUsage } from '../src/example.ts'
 import { localTerms } from '../src/session/history.ts'
 import { graphSummary, stdinSummary } from '../src/session/sources.ts'
-import { maxSummaryBytes, parseSummary, SummaryError } from '../src/session/summary.ts'
+import {
+  maxSummaryBytes,
+  parseSummary,
+  SummaryError,
+  type UsageSummary,
+} from '../src/session/summary.ts'
 
-const run = promisify(execFile)
+type Options =
+  | { mode: '--demo' | '--stdin' | '--help'; noOpen: boolean }
+  | { mode: '--year'; year: number; words?: true; noOpen: boolean }
+
+type Execute = (
+  program: string,
+  args: string[],
+  options: { timeout: number; windowsHide: boolean; maxBuffer?: number },
+) => { stdout: string } | Promise<{ stdout: string }>
+type Open = (url: string) => void | Promise<void>
+type ReadTemplate = () => string | Promise<string>
+
+const run: Execute = promisify(execFile)
 const help = `用法
   pnpm report --demo          预览虚构示例
   pnpm report --stdin         通过标准输入读取单年 ai-usage v1 摘要
@@ -15,13 +33,18 @@ const help = `用法
   仅 --year 可加 --words，另读标准目录下 Claude Code 和 Codex CLI 的输入历史，在本机统计重复词句
   加 --no-open 仅在本机终端显示一次有效的临时网址，请勿分享。`
 
-export function parseArgs(argv) {
+export function parseArgs(argv: string[]): Options {
   const options = argv.filter((arg) => arg !== '--no-open' && arg !== '--words')
   const noOpen = argv.includes('--no-open')
   const words = argv.includes('--words')
   if (argv.length - options.length !== Number(noOpen) + Number(words)) throw new SummaryError(help)
-  if (!words && options.length === 1 && ['--demo', '--stdin', '--help'].includes(options[0])) {
-    return { mode: options[0], noOpen }
+  const [mode] = options
+  if (
+    !words &&
+    options.length === 1 &&
+    (mode === '--demo' || mode === '--stdin' || mode === '--help')
+  ) {
+    return { mode, noOpen }
   }
   if (options.length === 2 && options[0] === '--year' && /^[1-9]\d{3}$/.test(options[1])) {
     const year = Number(options[1])
@@ -31,7 +54,8 @@ export function parseArgs(argv) {
   throw new SummaryError(help)
 }
 
-async function collect({ mode, year }, execute) {
+async function collect(options: Options, execute: Execute) {
+  const { mode } = options
   if (mode === '--demo') {
     return parseSummary({
       schemaVersion: 1,
@@ -52,7 +76,9 @@ async function collect({ mode, year }, execute) {
     }
     return stdinSummary(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)))
   }
-  let result
+  if (options.mode !== '--year') throw new SummaryError(help)
+  const { year } = options
+  let result: { stdout: string }
   try {
     result = await execute(
       'tokscale',
@@ -64,11 +90,12 @@ async function collect({ mode, year }, execute) {
       },
     )
   } catch (error) {
-    if (error.code === 'ENOENT')
+    const code = error instanceof Error && 'code' in error ? error.code : undefined
+    if (code === 'ENOENT')
       throw new SummaryError(
         '没有找到 Tokscale。请安装支持 graph 的 Tokscale，确认命令可用后重试。',
       )
-    if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
+    if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
       throw new SummaryError('Tokscale 输出超过 32 MB。')
     throw new SummaryError('本机统计失败或已超时，请检查 Tokscale 版本和记录访问权限。')
   }
@@ -77,20 +104,25 @@ async function collect({ mode, year }, execute) {
 
 const slot = /(<div hidden(?:="")? id="local-report">)<\/div>/
 
-function checkTemplate(template) {
+function checkTemplate(template: string) {
   if (!slot.test(template) || !template.includes("connect-src 'none'")) {
     throw new SummaryError('离线版需要更新，请先运行 pnpm build:offline。')
   }
 }
 
-export function fillPage(template, summary, demo, words = undefined) {
+export function fillPage(
+  template: string,
+  summary: UsageSummary,
+  demo: boolean,
+  words?: PromptStats,
+) {
   checkTemplate(template)
   const bytes = Buffer.from(JSON.stringify({ summary, demo, words }))
   if (bytes.length > maxSummaryBytes) throw new SummaryError('本机摘要超过 32 MB。')
   return template.replace(slot, `$1${bytes.toString('base64')}</div>`)
 }
 
-async function openBrowser(url, platform, execute) {
+async function openBrowser(url: string, platform: string, execute: Execute) {
   const [program, ...args] =
     platform === 'darwin'
       ? ['open', url]
@@ -101,11 +133,11 @@ async function openBrowser(url, platform, execute) {
 }
 
 // No report data in logs or URLs. The opaque path can be consumed exactly once.
-export function servePage(page, open, timeout = 60_000) {
-  return new Promise((resolve, reject) => {
+export function servePage(page: string, open: Open, timeout = 60_000) {
+  return new Promise<void>((resolve, reject) => {
     const path = `/report/${crypto.randomUUID()}`
     const host = '127.0.0.1'
-    let authority
+    let authority: string
     let opened = false
     let delivered = false
     // A zero exit code from the desktop opener alone does not imply page delivery.
@@ -150,7 +182,13 @@ export function servePage(page, open, timeout = 60_000) {
       reject(new SummaryError('无法启动本机网页，请检查本机网络权限。'))
     })
     server.listen(0, host, async () => {
-      authority = `${host}:${server.address().port}`
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        stop()
+        reject(new SummaryError('未能取得本机网页地址。'))
+        return
+      }
+      authority = `${host}:${address.port}`
       try {
         await open(`http://${authority}${path}`)
         opened = true
@@ -167,7 +205,14 @@ export function servePage(page, open, timeout = 60_000) {
   })
 }
 
-export async function runReport(options, template, execute, platform, output, wordsHome = '') {
+export async function runReport(
+  options: Options,
+  template: string,
+  execute: Execute,
+  platform: string,
+  output: Open,
+  wordsHome = '',
+) {
   // A stale renderer should fail before asking any collector to run.
   checkTemplate(template)
   const summary = await collect(options, execute)
@@ -179,7 +224,7 @@ export async function runReport(options, template, execute, platform, output, wo
   await servePage(page, options.noOpen ? output : (url) => openBrowser(url, platform, execute))
 }
 
-async function main(readTemplate, command) {
+async function main(readTemplate: ReadTemplate, command: string) {
   const options = parseArgs(process.argv.slice(2))
   if (options.mode === '--help') {
     console.log(help.replaceAll('pnpm report', command))
@@ -192,11 +237,11 @@ async function main(readTemplate, command) {
     run,
     process.platform,
     (url) => console.log(url),
-    options.words ? homedir() : undefined,
+    options.mode === '--year' && options.words ? homedir() : undefined,
   )
 }
 
-export async function launch(readTemplate, command) {
+export async function launch(readTemplate: ReadTemplate, command: string) {
   try {
     await main(readTemplate, command)
   } catch (error) {

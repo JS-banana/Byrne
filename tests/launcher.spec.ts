@@ -14,7 +14,7 @@ test('提示词对应可独立运行的启动器，用词分析须主动选择',
   await dialog.getByText('查看完整提示词').click()
   const text = dialog.locator('#agent-prompt')
   await expect(text).toContainText('node byrne.mjs --year')
-  await expect(text).not.toContainText(/--words|pnpm|return-yearbook/)
+  await expect(text).not.toContainText(/--words|pnpm|项目目录/)
   await dialog.getByRole('checkbox').check()
   await expect(text).toContainText('--words')
   await dialog.getByRole('checkbox').uncheck()

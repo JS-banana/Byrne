@@ -122,6 +122,7 @@ export function leadChange(groups: Group[], key: Metric) {
     const b = runs[i]
     if (a.to > a.from && b.to > b.from && a.to + 1 === b.from) return { a, b }
   }
+  return undefined
 }
 
 export function activeYears(usage: UsageData) {

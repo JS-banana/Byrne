@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { SummaryError } from '../src/session/summary.ts'
-import { launch } from './launcher.mjs'
+import { launch } from './launcher.ts'
 
 await launch(async () => {
   try {

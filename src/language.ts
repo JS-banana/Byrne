@@ -27,7 +27,7 @@ export function languageChange(stats: PromptStats) {
     if (!leader || best < 3) return
     leaders.push(leader)
   }
-  if (leaders[0] !== leaders[1]) return leaders
+  return leaders[0] !== leaders[1] ? leaders : undefined
 }
 
 export function monthlyScale(stats: PromptStats) {

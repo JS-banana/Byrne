@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fillPage, parseArgs, runReport, servePage } from '../../scripts/launcher.mjs'
+import { fillPage, parseArgs, runReport, servePage } from '../../scripts/launcher.ts'
 import { decodeReport, parseSummary, SummaryError } from './summary.ts'
 
 const fixture = {

@@ -119,6 +119,7 @@ function contrastingMonth(report: Report) {
       body: `${displayName(byDay.name, 28)} 用了 ${byDay.days} 天，${displayName(byToken.name, 28)} 用了 ${byToken.days} 天。后者占当月用量的 ${share(byToken.tokens, m.tokens)}。`,
     }
   }
+  return undefined
 }
 
 export function toolView(report: Report, category: Category, metric: Metric) {

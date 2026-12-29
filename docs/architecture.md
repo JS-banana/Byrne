@@ -9,7 +9,7 @@
 | 原有实现 | 现有边界 | 保留或变化的理由 |
 | --- | --- | --- |
 | 纸山封面、导入页、章节页与评审原型的四个标签 | [App](../src/App.tsx) 管理页头、对话框和收尾，[AiReport](../src/reports/ai/AiReport.tsx) 顺序排布正文 | 用户直接读完整报告，点图只更新选中项和焦点 |
-| 浏览器选文件、拖入原始记录、Worker 分析 | [本机启动器](../scripts/launcher.mjs) 调用已安装工具或接收标准输入，[session](../src/session) 校验交接 | 移除网页采集路径。旧格式解析兼容性保留在数据层和测试中，未暴露为文件入口 |
+| 浏览器选文件、拖入原始记录、Worker 分析 | [本机启动器](../scripts/launcher.ts) 调用已安装工具或接收标准输入，[session](../src/session) 校验交接 | 移除网页采集路径。旧格式解析兼容性保留在数据层和测试中，未暴露为文件入口 |
 | 多份演示脚本各自定义数字 | [data](../src/data) 校验输入，[reportFor](../src/report.ts) 负责年、月、日与分类聚合，[language](../src/language.ts) 处理词句 | 原有统计和边界测试继续复用，虚构数据只在 [example](../src/example.ts) 生成 |
 | 只适用于样例的图形与文案 | [flow](../src/reports/ai/flow) 计算日期轴和绘图，[details](../src/reports/ai/details) 负责每日与排名 | 宽窄屏共用视图数据。趋势、对比、事件和单位按输入计算 |
 | 旧海报与词云导出 | [share](../src/share) 按可见范围生成文案和图形，再编码两种风格的 PNG | 先裁剪字段再绘制。预览与下载使用同一份 Blob，修改隐私选项立即废弃旧预览 |
