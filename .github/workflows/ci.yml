@@ -2,39 +2,67 @@ name: Verify
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint GitHub Actions workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Check commit messages
+      - name: Check commits and whitespace
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [[ "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
-            pnpm exec commitlint --to "$HEAD_SHA"
-          else
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
+            git diff --check "$BASE_SHA" "$HEAD_SHA"
+          else
+            # Initial pushes, manual runs and rewritten history have no usable base.
+            pnpm exec commitlint --to "$HEAD_SHA"
+            git diff --check "$(git hash-object -t tree /dev/null)" "$HEAD_SHA"
           fi
+      - run: pnpm check:fast
+      - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm check
+      - run: pnpm test:e2e
       - run: pnpm test:webkit
+      - name: Verify minimum Node.js runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.18.0"
+      - run: pnpm test && pnpm test:build
+      - name: Reject changes to tracked files during verification
+        run: git diff --exit-code HEAD --
