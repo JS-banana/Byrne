@@ -24,7 +24,7 @@
 在保存使用记录的电脑上准备好 Node.js 22.18+ 和 pnpm 12.30.1。[下载源码](https://github.com/JS-banana/Byrne/archive/refs/heads/main.zip)并解压后，在项目目录运行以下命令。
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install
 pnpm build:offline
 ```
 
