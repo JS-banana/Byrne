@@ -1,0 +1,446 @@
+.ai-months,
+.ai-days,
+.ai-detail-controls fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.ai-months,
+.ai-days {
+  padding: 0;
+}
+.ai-detail-title,
+.ai-detail-title + p {
+  overflow-wrap: anywhere;
+}
+
+.ai-detail-controls,
+.ai-minihead,
+.ai-day-list summary,
+.ai-ranking li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-detail-controls {
+  margin: clamp(24px, 4.2svh, 55px) 0 26px;
+  flex-wrap: wrap;
+}
+
+.ai-detail-note,
+.ai-minihead small,
+.ai-day-list small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 430;
+  line-height: 1.6;
+}
+
+p.ai-detail-note {
+  margin-top: 10px;
+}
+
+/* One shared, linear baseline. Only months with observed use have ink. */
+.ai-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-months button {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink);
+  padding: 14px 9%;
+  font-size: 15px;
+  font-weight: 520;
+}
+
+.ai-months button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.ai-months button:enabled:hover {
+  background: var(--soft);
+}
+.ai-months button[aria-pressed="true"] {
+  color: var(--month-color);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--month-color) 7%, transparent);
+}
+
+.ai-months i {
+  position: relative;
+  height: clamp(40px, 6vh, 76px);
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-month-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--amount);
+  min-height: 1px;
+  background: linear-gradient(
+    var(--month-color),
+    color-mix(in srgb, var(--month-color) 16%, transparent)
+  );
+  opacity: 0.72;
+  border-radius: 2px 2px 0 0;
+}
+
+.ai-months small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.ai-daily {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 26%);
+  gap: min(4.1vw, 80px);
+  margin-top: clamp(32px, 5.4vh, 76px);
+}
+
+.ai-minihead h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 570;
+}
+
+.ai-weekdays {
+  display: none;
+}
+/* Mobile calendars and large peak sets share the same cells. */
+.ai-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 5px;
+  margin: 18px 0 24px;
+}
+.ai-days > * {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 42px;
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.ai-days > button {
+  background: var(--soft);
+}
+.ai-day-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--ink);
+}
+.ai-empty-day .ai-day-label {
+  color: var(--muted);
+}
+.ai-days i {
+  width: 100%;
+  height: var(--amount);
+  min-height: 2px;
+  background: var(--month-color);
+  opacity: 0.28;
+}
+.ai-days [aria-pressed="true"]:not(:focus-visible) {
+  outline: 2px solid var(--month-color);
+  outline-offset: -2px;
+}
+.ai-days [aria-pressed="true"] .ai-day-label {
+  font-weight: 650;
+}
+.ai-days [aria-pressed="true"] i,
+.ai-days button:hover i {
+  opacity: 0.35;
+}
+.ai-months [aria-pressed="true"] .ai-month-bar {
+  opacity: 1;
+}
+@media (min-width: 841px) {
+  .ai-days:not(.ai-many) {
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    gap: 0;
+    height: clamp(124px, 17vh, 230px);
+    margin-bottom: 34px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(#ffffff10 1px, transparent 1px) 0 0 / 100% 33.333%;
+  }
+  .ai-days:not(.ai-many) > * {
+    height: auto;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+  }
+  .ai-days:not(.ai-many) .ai-day-label {
+    top: calc(100% + 8px);
+    transform: none;
+    color: var(--muted);
+  }
+  .ai-days:not(.ai-many) button::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -30px;
+  }
+  .ai-days:not(.ai-many) i {
+    opacity: 0.68;
+    width: min(50%, 32px);
+    border-radius: 2px 2px 0 0;
+  }
+  .ai-days:not(.ai-many) [aria-pressed="true"]:not(:focus-visible) {
+    outline: none;
+  }
+  .ai-days:not(.ai-many) [aria-pressed="true"] .ai-day-label {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--month-color);
+    text-underline-offset: 4px;
+  }
+  .ai-days:not(.ai-many) [aria-pressed="true"] i,
+  .ai-days:not(.ai-many) button:hover i {
+    opacity: 1;
+  }
+}
+@media (max-width: 840px) {
+  .ai-days,
+  .ai-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .ai-weekdays {
+    margin-top: 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .ai-days > :first-child {
+    grid-column-start: var(--start);
+  }
+  .ai-days.ai-ranks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.ai-day-detail {
+  border-left: 1px solid var(--line);
+  padding-left: 2.5vw;
+}
+.ai-exact {
+  font-size: clamp(28px, 2.2vw, 42px);
+  line-height: 1.4;
+  letter-spacing: -0.027em;
+  margin: 18px 0;
+  font-variant-numeric: proportional-nums;
+  overflow-wrap: anywhere;
+}
+
+.ai-exact small {
+  font-size: 0.5em;
+  font-weight: 470;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+.ai-day-list,
+.ai-ranking {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ai-day-list summary,
+.ai-ranking li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.ai-day-list summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content 16px;
+  list-style: none;
+  gap: 9px;
+  cursor: pointer;
+}
+.ai-day-list summary::-webkit-details-marker {
+  display: none;
+}
+.ai-day-list summary svg {
+  color: var(--muted);
+}
+.ai-day-list summary:hover,
+.ai-day-list summary:hover svg {
+  color: var(--mint);
+}
+.ai-day-list details[open] summary svg {
+  transform: rotate(180deg);
+}
+.day-parts {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #13151a;
+  font-size: 14px;
+}
+.day-parts div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+.day-parts dt {
+  color: var(--muted);
+}
+.day-parts dd {
+  text-align: right;
+  margin: 0;
+}
+.ai-day-list small {
+  display: block;
+  font-size: 13px;
+}
+.ai-day-list span,
+.ai-ranking bdi {
+  overflow-wrap: anywhere;
+}
+.ai-day-list b,
+.ai-ranking b {
+  text-align: right;
+  font-weight: 510;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+@media (max-width: 1230px) {
+  .ai-daily {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ai-day-detail {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 0 0;
+  }
+}
+@media (max-width: 1140px) {
+  .ai-months button {
+    padding: 10px 5%;
+    gap: 5px;
+    text-align: center;
+    justify-items: center;
+  }
+  .ai-months i {
+    height: 46px;
+    width: 72%;
+  }
+}
+@media (max-width: 840px) {
+  .ai-months button {
+    font-size: 13px;
+    gap: 6px;
+    color: var(--secondary);
+  }
+  .ai-months small {
+    display: none;
+  }
+  .ai-months i {
+    order: -1;
+    height: 48px;
+    width: 54%;
+  }
+  .ai-months button:disabled {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+  .ai-months .month-unit {
+    display: none;
+  }
+  .ai-detail-controls {
+    gap: 8px;
+    margin: 24px 0 18px;
+  }
+  .ai-detail-note,
+  .ai-minihead small {
+    font-size: 13px;
+  }
+  .ai-daily {
+    margin-top: 28px;
+    gap: 18px;
+  }
+  .ai-minihead h3 {
+    font-size: 16px;
+  }
+  .ai-detail-controls .segments button {
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .ai-ranking li,
+  .ai-day-list li {
+    flex-wrap: wrap;
+    gap: 5px 12px;
+  }
+
+  .ai-day-list summary,
+  .ai-ranking li {
+    font-size: 13px;
+  }
+
+  .ai-detail-controls .segments button {
+    padding-inline: 6px;
+  }
+}
+
+@media (forced-colors: active) {
+  .ai-days [aria-pressed="true"],
+  .ai-months [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+  .ai-days i,
+  .ai-month-bar {
+    background: CanvasText;
+  }
+}
+
+@media (max-width: 327px) {
+  .ai-months {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (min-width: 841px) and (max-width: 998px) {
+  .ai-days:not(.ai-many) {
+    min-width: 744px;
+  }
+  .ai-daily > div:first-child {
+    overflow: auto;
+    padding-block: 5px;
+  }
+}
+.ai-days.ai-ranks.ai-many {
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+}
+.ai-days.ai-ranks .ai-day-label {
+  font-size: 12px;
+}
+@media (max-width: 460px) {
+  .ai-days.ai-ranks,
+  .ai-days.ai-ranks.ai-many {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

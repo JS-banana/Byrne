@@ -1,0 +1,266 @@
+.words .section-title {
+  font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+  font-size: clamp(42px, 4.2vw, 75px);
+  font-weight: 600;
+  margin-left: -0.45em;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.words :where(.section-title) span {
+  color: var(--mint);
+  font-weight: 400;
+}
+.terms {
+  display: grid;
+  grid-template-columns: minmax(265px, 24%) minmax(0, 1fr);
+  gap: clamp(54px, 7.5vw, 140px);
+  align-items: center;
+  margin-top: clamp(36px, 4vw, 65px);
+}
+.term-lists {
+  display: grid;
+  gap: 22px;
+}
+.term-group {
+  min-width: 0;
+}
+.term-group h3,
+.term-chart-title h3 {
+  font-weight: 540;
+  font-size: 16px;
+}
+.term-group h3 {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 0 0 8px;
+}
+.term-group button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 45px;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+  gap: 8px;
+  font-size: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.term-group small {
+  color: var(--muted);
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.term-group button[aria-pressed="true"] {
+  color: var(--mint);
+  font-weight: 600;
+}
+.term-group button[aria-pressed="true"] span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 9px;
+  vertical-align: middle;
+}
+.all-terms {
+  margin-top: 12px;
+}
+.term-chart-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.term-chart-title p {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.term-chart-title strong {
+  color: var(--mint);
+  font-weight: 550;
+}
+.term-chart-title span {
+  color: var(--secondary);
+}
+.term-chart-body {
+  --height: clamp(136px, 14vw, 213px);
+  position: relative;
+  margin: 45px 0 58px 50px;
+  height: var(--height);
+  background: linear-gradient(#ffffff18 1px, transparent 1px) 0 0 / 100% 50%;
+  border-bottom: 1px solid #ffffff38;
+}
+.term-scale {
+  position: absolute;
+  top: -0.6em;
+  bottom: -0.6em;
+  right: calc(100% + 11px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.term-bars {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  min-width: 0;
+}
+.term-bars button {
+  position: relative;
+  min-width: 0;
+  color: var(--secondary);
+  font-size: 13px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+}
+.term-bars button::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -38px;
+}
+.term-bars i {
+  height: var(--level);
+  width: min(54%, 38px);
+  background: #629e9f;
+  border-top: 2px solid #8ab9bc;
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+.term-bars b {
+  position: absolute;
+  bottom: calc(var(--level) + 9px);
+  font-weight: 450;
+}
+.term-bars button > span {
+  position: absolute;
+  top: calc(100% + 12px);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.term-bars button[aria-pressed="true"] :where(i),
+.term-bars button:hover :where(i) {
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.term-bars button[aria-pressed="true"] :where(b, span) {
+  color: var(--mint);
+  font-weight: 600;
+}
+.term-bars button[aria-pressed="true"] > span {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.term-bars button:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.term-sheet .term-lists {
+  gap: 30px;
+}
+.words .privacy-row {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1050px) {
+  .terms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    align-items: start;
+  }
+  .term-lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px;
+  }
+  .term-chart-body {
+    --height: 166px;
+  }
+  .term-sheet .term-lists {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .words .section-title {
+    font-size: clamp(30px, 8.9vw, 48px);
+    letter-spacing: 0;
+  }
+  .terms {
+    margin-top: 26px;
+    gap: 26px;
+  }
+  .term-lists {
+    gap: 22px;
+  }
+  .term-group button {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .term-group small {
+    font-size: 12px;
+  }
+  .term-chart-title h3 {
+    font-size: 14px;
+  }
+  .term-chart-title p {
+    align-items: end;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 13px;
+  }
+  .term-chart-body {
+    --height: 124px;
+    margin: 26px 0 52px 36px;
+  }
+  .term-bars button {
+    font-size: 12px;
+  }
+  .term-bars button:enabled b,
+  .term-bars button span span {
+    display: none;
+  }
+  .term-scale {
+    font-size: 12px;
+    right: calc(100% + 6px);
+  }
+  .words .privacy-row {
+    margin-top: 22px;
+    gap: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .term-chart-body {
+    margin-inline: 0;
+  }
+  .term-scale {
+    top: -1.7em;
+    bottom: auto;
+    left: 0;
+    right: auto;
+  }
+  .term-scale span:not(:first-child) {
+    display: none;
+  }
+  .term-lists {
+    gap: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .term-bars i {
+    background: CanvasText;
+  }
+}

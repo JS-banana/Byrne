@@ -1,0 +1,44 @@
+{
+  "name": "return-yearbook",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build:offline": "vite build",
+    "build:launcher": "pnpm build:offline && node scripts/build-launcher.mjs",
+    "build": "pnpm build:launcher && next build && node scripts/seal.mjs",
+    "preview": "vite preview --host 127.0.0.1 --outDir out",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "pnpm lint && pnpm test && pnpm typecheck && pnpm build && pnpm test:e2e",
+    "report": "node scripts/open-report.mjs",
+    "format": "biome check --write .",
+    "lint": "biome check .",
+    "test:e2e": "playwright test",
+    "test:webkit": "playwright test --config playwright.webkit.config.ts"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "@playwright/test": "1.64.0",
+    "@types/node": "22.20.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}

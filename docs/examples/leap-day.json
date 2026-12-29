@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "kind": "ai-usage",
+  "source": { "name": "neko", "adapterVersion": 1 },
+  "period": {
+    "year": 2024,
+    "start": "2024-01-01",
+    "end": "2024-02-29",
+    "timeZone": "Asia/Shanghai",
+    "coverage": "partial"
+  },
+  "totalTokens": 12500,
+  "daily": [
+    {
+      "date": "2024-02-29",
+      "client": "Demo editor",
+      "model": "Example model",
+      "input": 5000,
+      "output": 3000,
+      "cacheRead": 3500,
+      "cacheWrite": 0,
+      "reasoning": 1000
+    }
+  ]
+}

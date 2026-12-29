@@ -1,0 +1,39 @@
+# Byrne · AI 年报
+
+把一年里的 AI 用量画成一条流线。沿着下方的日柱找到忙碌的一天，看看当时用的工具和模型，再把这一年存成一张图。
+
+![年报示例有 1.85 亿 Tokens 和 186 个活跃日，流线与每日用量柱共用日期轴。](docs/preview.jpg)
+
+[桌面长页](docs/long-page.jpg) · [手机长页](docs/mobile.jpg) · [分享图对照](docs/posters.jpg) · [项目进展](docs/README.md)
+
+## 生成自己的年报
+
+打开网站就能操作虚构示例。点月份看每天的用量，点「模型数量」直接看逐月对比。所有内容都在一页里。
+
+1. 在网站点「生成我的年报」，选年份，复制提示词。
+2. 将它发给保存记录那台电脑上的本机助手，例如 Codex 或 Claude Code。
+3. 助手下载并校验本站提供的独立启动器。统计完成后，浏览器直接打开个人年报。
+
+使用正式构建提供的独立启动器时，电脑上只需 Node.js 22.18+ 和支持 `graph` 的 Tokscale，无需项目源码、pnpm 或手动选择文件。**本机报告只打开一次**，刷新或结束查看后需重新生成。Neko 应用内的按钮还在计划中。
+
+默认只分析用量。选中「额外分析本机输入用词」后，启动器还会统计 Claude Code 和 Codex CLI 的输入历史，姓名和项目名可能出现在词表中。详见[本机运行与数据范围](docs/local-report.md)。
+
+## 分享图片
+
+在「分享」中选择光谱或纸本、横版或竖版，可加署名、突出总量或高峰占比。关闭每日数据后会改用固定纹理，隐藏具体日期和走势。图片不含费用和用词。浏览器支持时还可以复制图片或使用系统分享。公开报告链接仍待开发。
+
+## 本地体验与开发
+
+使用 Node.js 22.18+ 和 `package.json` 指定的 pnpm。在仓库根目录执行以下命令，可以预览带独立启动器的完整网站。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm preview
+```
+
+打开终端显示的本机地址。只想离线看示例时，用浏览器打开 `dist/index.html`。要修改界面，运行 `pnpm dev`。在源码目录可直接运行 `pnpm report --demo` 验证本机交接，或在装有 Tokscale 的电脑上用 `pnpm report --year 2026` 生成个人报告。
+
+首次运行浏览器测试前执行 `pnpm exec playwright install chromium`，再用 `pnpm check` 完成格式、单测、类型、构建与浏览器检查。手机触控和图层另有 [WebKit 回归](tests/mobile.webkit.ts)，首次执行 `pnpm exec playwright install webkit` 后运行 `pnpm test:webkit`。
+
+[产品方案](docs/product.md) · [工程与发布](docs/architecture.md) · [合成摘要](docs/examples/leap-day.json) · [开发上下文](AGENTS.md)

@@ -1,0 +1,495 @@
+.flow-chart {
+  --flow-bar: clamp(60px, 10.4svh, 145px);
+  --flow-interval: clamp(14px, 2.6svh, 40px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-inline: var(--side);
+  overflow-x: clip;
+}
+.flow-timeline {
+  position: relative;
+  margin-top: clamp(54px, 7.65svh, 114px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.flow-wave {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  container-type: inline-size;
+}
+.flow-river,
+.flow-glow {
+  position: absolute;
+  display: block;
+  top: 0;
+  left: calc(-1 * var(--side));
+  width: calc(100% + 2 * var(--side));
+  max-width: none;
+  height: 100%;
+  mask-image: linear-gradient(transparent, #000 7%, #000 90%, transparent);
+}
+.flow-glow {
+  filter: blur(34px) saturate(1.55);
+  opacity: 0.51;
+}
+.flow-bars {
+  width: 100%;
+  display: block;
+  height: var(--flow-bar);
+  margin-top: var(--flow-interval);
+  border-bottom: 1px solid #ffffff30;
+}
+.flow-guide {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: var(--flow-pos);
+  top: var(--flow-ridge);
+  bottom: calc(-1 * var(--flow-bar) - var(--flow-interval));
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(#fff9, #ffffff30 60%, #ffffffc0);
+}
+.flow-guide::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid var(--canvas);
+  box-shadow: 0 0 0 1px #fff;
+  border-radius: 50%;
+}
+.flow-guide::before {
+  content: "";
+  position: absolute;
+  height: 26px;
+  width: 1px;
+  bottom: 100%;
+  background: #ffffff75;
+}
+.flow-tip {
+  position: absolute;
+  bottom: calc(100% - var(--flow-ridge) + 26px);
+  left: var(--flow-pos);
+  width: max-content;
+  max-width: 100%;
+  /* Keep the label within the calendar even on Jan 1 / Dec 31. */
+  transform: translateX(
+    clamp(calc(-1 * var(--flow-offset)), -50%, calc(100cqw - var(--flow-offset) - 100%))
+  );
+  padding: 9px 15px;
+  line-height: 1.5;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--secondary);
+  background: rgb(7 8 11 / 84%);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.flow-tip span::before {
+  content: "·";
+  padding-inline: 8px;
+  color: var(--muted);
+}
+.flow-tip strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 530;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.flow-tip small {
+  font-size: 0.78em;
+  letter-spacing: 0;
+  color: var(--secondary);
+  font-weight: 400;
+}
+.flow-scrub {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  margin: 0;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  opacity: 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.flow-timeline:has(.flow-scrub:focus-visible) {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.flow-months {
+  position: relative;
+  height: clamp(42px, 5.8vh, 70px);
+}
+
+.flow-months button {
+  min-width: 24px;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 14px;
+  height: clamp(42px, 5.8vh, 70px);
+  font-variant-numeric: tabular-nums;
+}
+.flow-months [data-current="true"],
+.flow-months button:enabled:hover {
+  color: var(--ink);
+  font-weight: 600;
+}
+.flow-months [data-current="true"]::before {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 2px;
+  top: -1px;
+}
+.flow-months button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+.flow-status {
+  display: flex;
+  align-items: center;
+  margin-top: clamp(14px, 3.1vh, 50px);
+  min-height: 80px;
+  border-top: 1px solid var(--line);
+  padding: clamp(14px, 2.55svh, 48px) 0 clamp(22px, 3.55svh, 60px);
+  justify-content: space-between;
+  gap: 16px;
+}
+.flow-caption,
+.flow-actions,
+.flow-status button {
+  display: flex;
+  align-items: center;
+}
+.flow-caption {
+  gap: 20px;
+  min-width: 0;
+}
+.flow-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  color: var(--secondary);
+}
+.flow-note b {
+  color: var(--ink);
+}
+.flow-sep {
+  padding: 0 9px;
+}
+.flow-actions {
+  gap: 30px;
+}
+.flow-status button {
+  color: var(--secondary);
+  font-size: 14px;
+  gap: 6px;
+  font-weight: 480;
+  white-space: nowrap;
+}
+.flow-status svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+.flow-status button:hover,
+.flow-status .flow-read {
+  color: var(--mint);
+}
+.flow-read:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.flow-status .flow-help {
+  width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  color: var(--muted);
+}
+.flow-help svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-height: 780px) and (min-width: 841px) {
+  .flow-chart {
+    --flow-interval: 14px;
+  }
+  .flow-status {
+    margin-top: 8px;
+    min-height: 66px;
+    padding: 12px 0 17px;
+  }
+  .flow-timeline {
+    margin-top: 58px;
+  }
+  .flow-wave {
+    min-height: 176px;
+  }
+}
+@media (max-width: 1060px) {
+  .flow-caption {
+    gap: 10px;
+  }
+  .flow-note {
+    font-size: 14px;
+  }
+  .flow-actions {
+    gap: 18px;
+  }
+}
+@media (max-width: 840px) {
+  .flow-chart {
+    --flow-interval: 18px;
+  }
+  .flow-timeline {
+    margin-top: 68px;
+  }
+  .flow-status {
+    gap: 6px;
+    align-items: stretch;
+    flex-direction: column;
+    margin-top: 5px;
+    padding: 10px 0 18px;
+    min-height: auto;
+  }
+  .flow-caption,
+  .flow-actions {
+    justify-content: space-between;
+  }
+  .flow-wave {
+    min-height: 175px;
+  }
+}
+@media (max-width: 650px) {
+  .flow-chart {
+    --flow-bar: clamp(48px, 8.9svh, 110px);
+  }
+  .flow-timeline {
+    margin-top: 53px;
+  }
+  .flow-tip {
+    bottom: calc(100% - var(--flow-ridge) + 20px);
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .flow-guide::before {
+    height: 20px;
+  }
+  .flow-tip strong {
+    font-size: 15px;
+  }
+  .flow-tip small {
+    font-size: 12px;
+  }
+  .flow-months button {
+    font-size: 12px;
+    height: 40px;
+  }
+  .flow-months button span {
+    display: none;
+  }
+  .flow-months [data-current="true"]::before {
+    width: 12px;
+    left: calc(50% - 6px);
+  }
+  .flow-note,
+  .flow-status button {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .flow-status button {
+    gap: 1px;
+  }
+  .flow-status .flow-help {
+    width: 40px;
+  }
+  .flow-help svg {
+    width: 18px;
+    height: 18px;
+  }
+  .flow-status {
+    gap: 1px;
+  }
+  .flow-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .flow-note,
+  .flow-status button {
+    font-size: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .flow-guide {
+    border-left: 1px solid CanvasText;
+  }
+  .flow-guide::after {
+    background: CanvasText;
+    border-color: Canvas;
+  }
+  .flow-tip {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+}
+.short-flow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.short-art {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  margin: 20px 0 10px;
+}
+.short-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.short-mix,
+.short-footer {
+  margin-inline: var(--side);
+}
+.short-bar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+.short-mix dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px clamp(24px, 5vw, 90px);
+  margin: 22px 0 36px;
+}
+.short-mix dt {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.short-mix dt i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.short-mix dd {
+  margin: 6px 0 0;
+  font-size: clamp(18px, 1.8vw, 36px);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.short-footer,
+.short-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.short-footer {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 22px 0 28px;
+}
+.short-footer > div {
+  flex-wrap: wrap;
+}
+.short-footer span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.short-footer .ghost {
+  color: var(--mint);
+}
+.short-footer > button.ghost {
+  color: var(--muted);
+  width: 40px;
+  justify-content: center;
+}
+.short-footer > button svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 680px) {
+  .short-mix dl {
+    margin: 20px 0;
+    gap: 18px 26px;
+  }
+  .short-mix dt {
+    font-size: 13px;
+  }
+  .short-footer {
+    gap: 8px;
+    padding: 12px 0 16px;
+  }
+  .short-footer > div {
+    gap: 0 12px;
+  }
+  .short-footer span {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 650px) {
+  .flow-months {
+    height: 40px;
+  }
+}
+.short-note {
+  margin: 18px var(--side) 0;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.flow-dates {
+  height: 44px;
+  position: relative;
+}
+.flow-dates button {
+  position: absolute;
+  top: 0;
+  line-height: 42px;
+  transform: translateX(-50%);
+  min-width: 40px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.flow-dates button:hover {
+  color: var(--mint);
+}
+.short-footer > div .ghost {
+  min-height: 40px;
+}
+@media (max-width: 500px) {
+  .flow-actions {
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+  .short-note {
+    font-size: 13px;
+  }
+}
