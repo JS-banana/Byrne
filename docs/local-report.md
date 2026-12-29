@@ -17,13 +17,13 @@
 
 先按[快速开始](../README.md)安装。修改页面、图表或协议后重新构建。源码命令使用 `pnpm build:offline` 生成的网页，独立命令使用 `pnpm build:launcher` 生成的 `.yearbook/byrne.mjs`，运行时不需要项目目录。将下表的 `pnpm report` 换成 `node byrne.mjs` 即可使用相同参数。
 
-| 命令 | 输入与用途 |
-| --- | --- |
-| `pnpm report --demo` | 仅使用内置虚构示例，验证本机自动打开流程 |
-| `pnpm report --year 2026` | 通过 PATH 上已有的 Tokscale 汇总指定自然年，年份可替换 |
-| `pnpm report --year 2026 --words` | 在上一步基础上明确启用本机用词统计 |
-| `pnpm report --stdin` | 供受信任的统计程序管道传入单份 UTF-8 JSON 摘要 |
-| `pnpm report --help` | 打印用法。三个生成模式互斥，均可另加 `--no-open` 手动打开一次性地址 |
+| 命令                              | 输入与用途                                                          |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `pnpm report --demo`              | 仅使用内置虚构示例，验证本机自动打开流程                            |
+| `pnpm report --year 2026`         | 通过 PATH 上已有的 Tokscale 汇总指定自然年，年份可替换              |
+| `pnpm report --year 2026 --words` | 在上一步基础上明确启用本机用词统计                                  |
+| `pnpm report --stdin`             | 供受信任的统计程序管道传入单份 UTF-8 JSON 摘要                      |
+| `pnpm report --help`              | 打印用法。三个生成模式互斥，均可另加 `--no-open` 手动打开一次性地址 |
 
 开发时可用以下命令复现个人报告。重定向只用于合成测试，用户界面无需选文件。
 
@@ -45,16 +45,16 @@ pnpm report --stdin < docs/examples/leap-day.json
 
 以 [parseSummary](../src/session/summary.ts)、[validateUsage](../src/data/usage.ts) 和[校验测试](../src/session/summary.test.ts) 为准。只传统计需要的最少字段。示例见 [leap-day.json](examples/leap-day.json)。
 
-| 字段 | v1 规则 |
-| --- | --- |
-| `schemaVersion`、`kind` | 数字 1、字符串 `ai-usage` |
-| `source` | `name` 为 `neko` 或 `tokscale`，`adapterVersion` 为数字 1 |
-| `period` | `year` 为四位整数，`start` 和 `end` 为同一自然年内的 YYYY-MM-DD，包含两端。可附有效的 `timeZone`，保留生产端的日历日期 |
-| `period.coverage` | `full` 表示所报范围完整，`partial` 表示已知缺失，`unknown` 表示无法核实。覆盖待核对与缺价是两个独立状态 |
-| `daily[]` | 每项以 `date + client + model` 唯一定位。各行不得超出范围。工具和模型使用可公开展示的简短名称 |
-| 每行的五项用量 | `input`、`output`、`cacheRead`、`cacheWrite`、`reasoning` 必填且互不重复。填非负安全整数，五项相加为该行总量 |
-| 每行可选信息 | `usd` 为非负美元金额，缺失或 null 表示未知。`requests`、`unpriced`、`aggregates` 为请求、缺价请求和汇总记录数。提供缺价数时需同时提供请求数且金额状态一致 |
-| `totalTokens` | 可选的顶层核对值，提供时必须与全部明细相加的结果一致 |
+| 字段                    | v1 规则                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`、`kind` | 数字 1、字符串 `ai-usage`                                                                                                                                 |
+| `source`                | `name` 为 `neko` 或 `tokscale`，`adapterVersion` 为数字 1                                                                                                 |
+| `period`                | `year` 为四位整数，`start` 和 `end` 为同一自然年内的 YYYY-MM-DD，包含两端。可附有效的 `timeZone`，保留生产端的日历日期                                    |
+| `period.coverage`       | `full` 表示所报范围完整，`partial` 表示已知缺失，`unknown` 表示无法核实。覆盖待核对与缺价是两个独立状态                                                   |
+| `daily[]`               | 每项以 `date + client + model` 唯一定位。各行不得超出范围。工具和模型使用可公开展示的简短名称                                                             |
+| 每行的五项用量          | `input`、`output`、`cacheRead`、`cacheWrite`、`reasoning` 必填且互不重复。填非负安全整数，五项相加为该行总量                                              |
+| 每行可选信息            | `usd` 为非负美元金额，缺失或 null 表示未知。`requests`、`unpriced`、`aggregates` 为请求、缺价请求和汇总记录数。提供缺价数时需同时提供请求数且金额状态一致 |
+| `totalTokens`           | 可选的顶层核对值，提供时必须与全部明细相加的结果一致                                                                                                      |
 
 最多 10 万行，客户端和模型类别合计最多 1,024 种。标准输入、采集输出和编码前的交接内容分别有 32 MiB 上限。空数据、全零、重复键、主版本不支持或总量不符均会中止，不回退为示例。
 

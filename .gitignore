@@ -1,10 +1,14 @@
 node_modules/
+.dispatch/
+.pnpm-store/
+.vercel/
 dist/
 .yearbook/
 .next/
 out/
 test-results/
 playwright-report/
+blob-report/
 coverage/
 next-env.d.ts
 *.tsbuildinfo

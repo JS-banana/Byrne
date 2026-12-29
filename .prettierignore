@@ -1,0 +1,8 @@
+# Biome owns code and JSON. Prettier owns documentation, HTML and YAML.
+*
+!*/
+!*.md
+!*.html
+!*.yml
+!*.yaml
+pnpm-lock.yaml
