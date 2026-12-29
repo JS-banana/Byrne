@@ -1,11 +1,9 @@
-import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createInterface } from 'node:readline'
 import { expect, test } from '@playwright/test'
+import { openLocalReport } from './local-report.ts'
 
 test('提示词对应可独立运行的启动器，用词分析须主动选择', async ({ page }) => {
   await page.goto('/')
@@ -30,21 +28,9 @@ test('提示词对应可独立运行的启动器，用词分析须主动选择',
   const dir = await mkdtemp(join(tmpdir(), 'byrne-launch-'))
   try {
     await writeFile(join(dir, 'byrne.mjs'), bytes)
-    const child = spawn(process.execPath, ['byrne.mjs', '--stdin', '--no-open'], { cwd: dir })
-    const exited = once(child, 'exit')
-    const lines = createInterface({ input: child.stdout })
-    try {
-      child.stdin.end(await readFile(new URL('../docs/examples/leap-day.json', import.meta.url)))
-      const { value: address } = await lines[Symbol.asyncIterator]().next()
-      if (!address?.startsWith('http://127.0.0.1:')) throw new Error('独立启动器未打开报告')
-      await page.goto(address)
-      await expect(page.locator('#report-title')).toContainText('2024 年 AI 用量')
-      await expect(page.locator('#composition')).toContainText('12,500')
-      expect((await exited)[0]).toBe(0)
-    } finally {
-      lines.close()
-      if (child.exitCode === null) child.kill()
-    }
+    await openLocalReport(page, 'byrne.mjs', dir)
+    await expect(page.locator('#report-title')).toContainText('2024 年 AI 用量')
+    await expect(page.locator('#composition')).toContainText('12,500')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

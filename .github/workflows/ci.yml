@@ -40,6 +40,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Check tracked files against repository exclusions
+        run: sh scripts/check-tracked.sh
       - run: pnpm install --frozen-lockfile
       - name: Check commits and whitespace
         env:
