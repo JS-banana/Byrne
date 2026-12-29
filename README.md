@@ -24,7 +24,7 @@
 
 ## 本地体验与开发
 
-使用 Node.js 22.18+ 和 `package.json` 指定的 pnpm。在仓库根目录执行以下命令，可以预览带独立启动器的完整网站。
+开发推荐使用 [Node.js 24](.nvmrc) 和 [package.json](package.json) 指定的 pnpm。在仓库根目录执行以下命令，可以预览带独立启动器的完整网站。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -34,6 +34,12 @@ pnpm preview
 
 打开终端显示的本机地址。只想离线看示例时，用浏览器打开 `dist/index.html`。要修改界面，运行 `pnpm dev`。在源码目录可直接运行 `pnpm report --demo` 验证本机交接，或在装有 Tokscale 的电脑上用 `pnpm report --year 2026` 生成个人报告。
 
-首次运行浏览器测试前执行 `pnpm exec playwright install chromium`，再用 `pnpm check` 完成格式、单测、类型、构建与浏览器检查。手机触控和图层另有 [WebKit 回归](tests/mobile.webkit.ts)，首次执行 `pnpm exec playwright install webkit` 后运行 `pnpm test:webkit`。
+参与开发时先运行 `pnpm hooks:install` 启用本仓库的 Git 钩子。日常可用 `pnpm format` 整理格式，用 `pnpm check:fast` 检查代码、类型和单测。首次做完整验证时执行以下命令。
 
-[产品方案](docs/product.md) · [工程与发布](docs/architecture.md) · [合成摘要](docs/examples/leap-day.json) · [开发上下文](AGENTS.md)
+```sh
+pnpm exec playwright install chromium webkit
+pnpm check
+pnpm test:webkit
+```
+
+[贡献与工程规范](CONTRIBUTING.md) · [CI 运行记录](https://github.com/JS-banana/Byrne/actions/workflows/ci.yml) · [产品方案](docs/product.md) · [工程与发布](docs/architecture.md) · [合成摘要](docs/examples/leap-day.json) · [开发上下文](AGENTS.md)

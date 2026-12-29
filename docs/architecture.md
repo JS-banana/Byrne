@@ -13,7 +13,7 @@
 | 多份演示脚本各自定义数字                     | [data](../src/data) 校验输入，[reportFor](../src/report.ts) 负责年、月、日与分类聚合，[language](../src/language.ts) 处理词句   | 原有统计和边界测试继续复用，虚构数据只在 [example](../src/example.ts) 生成 |
 | 只适用于样例的图形与文案                     | [flow](../src/reports/ai/flow) 计算日期轴和绘图，[details](../src/reports/ai/details) 负责每日与排名                            | 宽窄屏共用视图数据。趋势、对比、事件和单位按输入计算                       |
 | 旧海报与词云导出                             | [share](../src/share) 按可见范围生成文案和图形，再编码两种风格的 PNG                                                            | 先裁剪字段再绘制。预览与下载使用同一份 Blob，修改隐私选项立即废弃旧预览    |
-| 项目配置分散                                 | [package.json](../package.json)、[Biome](../biome.json)、[Git 钩子](../.githooks/commit-msg)、[CI](../.github/workflows/ci.yml) | 将本地与 CI 检查收敛到同一条命令                                           |
+| 项目配置分散                                 | [package.json](../package.json)、[Biome](../biome.json)、[Git 钩子](../.githooks/commit-msg)、[CI](../.github/workflows/ci.yml) | 本地与 CI 使用相同的检查脚本                                               |
 
 本机保留迁移前源码、配置、测试与旧截图快照 `docs/archive/return-yearbook-0.2.0.tar.gz`，以及历轮视觉评审 `docs/proposal/`。两者由 Git 忽略，构建、测试与当前文档均可脱离它们。要查旧版时解压到新目录，避免覆盖工作区。
 
@@ -37,8 +37,9 @@ Next 静态示例    src/app/page.tsx → Example → App
 1. Vite 先生成 `dist/index.html`。离线内容包括字体、图标、界面、第三方声明和脚本策略。额外的外部资源会令构建失败。
 2. [启动器构建](../scripts/build-launcher.mjs)将 HTML 作为字符串和 Node 入口打包为 `.yearbook/byrne.mjs`。产物限一个文件，运行时依赖仅允许 Node 内置模块。
 3. [静态示例](../src/app/page.tsx)读取这一份产物计算 SHA-256。[构建后处理](../scripts/seal.mjs)将其原样放进 `out/byrne.mjs`，并将离线 HTML 放入 `out/yearbook.html`。
-4. [提示词](../src/session/prompt.ts)取当前安全来源或本机预览地址，不复制页面参数或临时会话路径。Agent 按提示核对下载文件。摘要在本机处理。校验值和下载物来自同站，只用于匹配产物版本和发现传输变化。
-5. [浏览器测试](../tests/launcher.spec.ts)点击下载，独立计算校验值，在临时目录执行下载物并核对合成报告。开发站、直接打开的离线示例不分发远程启动器。
+4. [产物测试](../scripts/verify-build.ts)核对首页摘要和实际下载副本，逐页复算内联脚本哈希，检查离线模板、第三方声明和非法输入的失败路径。
+5. [提示词](../src/session/prompt.ts)取当前安全来源或本机预览地址，不复制页面参数或临时会话路径。Agent 按提示核对下载文件。摘要在本机处理。校验值和下载物来自同站，只用于匹配产物版本和发现传输变化。
+6. [浏览器测试](../tests/launcher.spec.ts)点击下载，独立计算校验值，在临时目录执行下载物并核对合成报告。开发站、直接打开的离线示例不分发远程启动器。
 
 ## 后续按什么顺序重构
 
@@ -53,20 +54,19 @@ Next 静态示例    src/app/page.tsx → Example → App
 
 ## 日常开发与验证
 
-先按[快速开始](../README.md)安装。测试使用合成数据，不依赖本机历史或已安装的 Tokscale。
+先按[快速开始](../README.md)安装。代码风格、Git 钩子、提交流程与检查顺序见[贡献与工程规范](../CONTRIBUTING.md)。[工作流](../.github/workflows/ci.yml)与本机共用 [package.json](../package.json) 的脚本。
 
-| 命令                           | 检查范围                                                                                            |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                     | 启动本机 Next 开发页面                                                                              |
-| `pnpm format` / `pnpm lint`    | Biome 写入整理 / 只读检查。两空格、100 列、单引号                                                   |
-| `pnpm test` / `pnpm typecheck` | Node 单测 / Next 类型生成与 TypeScript 严格检查                                                     |
-| `pnpm build:offline`           | Vite 生成一个内联字体、图标、脚本和样式的 HTML                                                      |
-| `pnpm build:launcher`          | 先打包离线版，再生成独立 Node 启动器                                                                |
-| `pnpm build` / `pnpm preview`  | 离线与启动器构建、Next 静态导出、脚本哈希与下载副本 / 预览 `out/`                                   |
-| `pnpm test:e2e`                | 对已经构建的产物运行 Chromium，测试会在本机使用 4178 端口                                           |
-| `pnpm check`                   | 依次运行 lint、test、typecheck、build、test:e2e。首次先运行 `pnpm exec playwright install chromium` |
-| `pnpm test:webkit`             | 在现有构建上单独检查手机触控、图层和海报。首次先运行 `pnpm exec playwright install webkit`          |
-
-**Git**　新克隆可执行 `git config --local core.hooksPath .githooks` 启用提交检查。使用 Conventional Commits，例如 `fix(report): 修正闰日定位`。风格整理和统计口径变动宜分开审查。提交前核对 `git status --short`，真实记录、生成物和本机评审资料不得混入。CI 配置在推送和 PR 时执行锁文件安装、提交信息校验、完整检查与手机 WebKit 回归。
+| 命令                                 | 检查范围                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------- |
+| `pnpm dev`                           | 启动本机 Next 开发页面                                                     |
+| `pnpm format` / `pnpm lint`          | 用 Biome 和 Prettier 写入整理 / 只读检查                                   |
+| `pnpm test` / `pnpm typecheck`       | Node 单测 / Next 类型生成与整个项目的严格类型检查，包括脚本和浏览器测试    |
+| `pnpm check:fast`                    | 依次运行 lint、typecheck 和 test                                           |
+| `pnpm build:offline`                 | Vite 生成一个内联字体、图标、脚本和样式的 HTML                             |
+| `pnpm build:launcher`                | 先打包离线版，再生成独立 Node 启动器                                       |
+| `pnpm build` / `pnpm preview`        | 构建离线版、启动器和静态站，完成后处理与交付物检查 / 预览 `out/`           |
+| `pnpm test:build`                    | 单独复查同一次完整构建生成的 `dist/`、`.yearbook/` 与 `out/`               |
+| `pnpm test:e2e` / `pnpm test:webkit` | 依次使用现有构建做 Chromium 或移动 WebKit 回归，两者都需要空闲的 4178 端口 |
+| `pnpm check`                         | 依次运行 check:fast、build 和 test:e2e。WebKit 在同一构建上单独执行        |
 
 **交付与回退**　静态站从域名根目录提供同一次构建的完整 `out/`，保留 `byrne.mjs` 和内联脚本原文以匹配 [构建策略](../scripts/seal.mjs)。离线版只需 `dist/index.html`。公开站和离线版均限制脚本连接，未来发布服务需要单独设计权限边界。发布时记录提交、摘要版本、启动器和静态产物。兼容时恢复上一个构建，协议变化时连同启动器一起回退并在本机重新生成。
