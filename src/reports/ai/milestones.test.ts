@@ -35,14 +35,14 @@ test('按日期累计恰好达到一半时即记下，区别于单日峰值和�
   assert.equal(report.halfDays, 2)
   assert.equal(report.halfTokens, 57)
   assert.deepEqual(milestones(report), [
-    { date: '2024-01-01', title: '首条用量记录', body: '3 Tokens' },
+    { date: '2024-01-01', title: '首次记录', body: '3 Tokens' },
     { date: '2024-01-03', title: '单日峰值', body: '31 Tokens' },
-    { date: '2024-01-07', title: '累计用量达到一半', body: '累计 50 Tokens' },
-    { date: '2024-01-11', title: '最近一次记录', body: '24 Tokens' },
+    { date: '2024-01-07', title: '累计恰好一半', body: '当日 11 Tokens' },
+    { date: '2024-01-11', title: '最近记录', body: '24 Tokens' },
   ])
 })
 
-test('同日多模型合并后峰值并列，不指定唯一峰值，累计越过一半时保留实际总量', () => {
+test('峰值并列不指定唯一峰值，过半日只显示当日用量，图上保留累计值', () => {
   const report = fixture(
     row('01-01', 3),
     row('01-01', 5, { model: 'other' }),
@@ -53,9 +53,10 @@ test('同日多模型合并后峰值并列，不指定唯一峰值，累计越�
   assert.ok(!events.some((event) => event.title === '单日峰值'))
   assert.deepEqual(events[1], {
     date: '2024-01-03',
-    title: '累计用量达到一半',
-    body: '累计 16 Tokens',
+    title: '累计过半',
+    body: '当日 8 Tokens',
   })
+  assert.equal(runningTotal(report).half.sum, 16)
 })
 
 test('连续使用跨闰日时定位到结束日，并保留开始日期', () => {
@@ -77,7 +78,7 @@ test('峰值、连续使用结束、累计过半和末日重合时，每个日�
   assert.deepEqual(
     events.map(({ date, title }) => [date, title]),
     [
-      ['2024-02-28', '首条用量记录'],
+      ['2024-02-28', '首次记录'],
       ['2024-03-01', '单日峰值'],
     ],
   )

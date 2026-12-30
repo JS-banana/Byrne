@@ -1,0 +1,283 @@
+#rhythm {
+  display: grid;
+  grid-template-columns: minmax(280px, 28%) minmax(0, 1fr);
+  gap: 32px clamp(32px, 4vw, 68px);
+  align-content: center;
+}
+.rhythm-heading :where(.section-title) span {
+  display: block;
+}
+.rhythm-heading .section-intro {
+  text-wrap: balance;
+}
+.rhythm-heading {
+  align-self: end;
+}
+.rhythm-chart {
+  grid-area: 1 / 2 / 3;
+  align-self: center;
+  --rhythm-columns: max(34px, 2.1em) minmax(0, 1fr) max(56px, 4em) max(88px, 6.3em);
+}
+.rhythm-axis,
+.rhythm-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--rhythm-columns);
+  align-items: center;
+  text-align: right;
+  gap: 12px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.rhythm-axis {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+:where(.rhythm-axis) .rhythm-weeks {
+  grid-column: 2;
+}
+.rhythm-weeks {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  place-items: center;
+}
+.rhythm-weeks > * {
+  grid-row: 1;
+}
+.rhythm-row {
+  min-height: 39px;
+  font-size: 14px;
+  color: var(--secondary);
+  border-radius: 6px;
+}
+.rhythm-row > :first-child {
+  text-align: left;
+}
+.rhythm-row:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+.rhythm-row[aria-pressed="true"] {
+  background: var(--selection-bg);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--selection);
+  font-weight: 600;
+}
+.rhythm-weeks i,
+.rhythm-key i {
+  border-radius: 50%;
+  width: 4px;
+  aspect-ratio: 1;
+  background: var(--action);
+}
+.rhythm-weeks i {
+  width: calc(min(100%, 22px) * (0.35 + 0.54 * var(--amount)));
+}
+.rhythm-weeks i[data-empty="true"],
+.rhythm-key :first-child > i {
+  background: color-mix(in srgb, var(--muted) 85%, var(--line));
+  width: clamp(1.5px, 20%, 3px);
+}
+.rhythm-key :first-child > i {
+  width: 4px;
+}
+.rhythm-weeks i[data-peak="true"],
+.rhythm-key :last-child > i {
+  background: var(--marker);
+  outline: 1px solid var(--marker);
+  outline-offset: 2px;
+}
+.rhythm-key,
+.rhythm-key span,
+.rhythm-detail button {
+  display: flex;
+  align-items: center;
+}
+.rhythm-key {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 13px;
+  margin-top: 14px;
+  color: var(--muted);
+}
+.rhythm-key span {
+  white-space: nowrap;
+  gap: 4px;
+}
+.rhythm-key i:nth-child(2) {
+  width: 7px;
+}
+.rhythm-key i:last-child {
+  margin-right: 5px;
+}
+.rhythm-key i:nth-child(3),
+.rhythm-key :last-child > i {
+  width: 10px;
+}
+.rhythm-detail {
+  align-self: start;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  min-height: 88px;
+}
+.rhythm-detail strong {
+  margin-right: 12px;
+}
+.rhythm-detail button {
+  min-height: var(--control-size);
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  color: var(--action);
+  font-size: 14px;
+}
+.rhythm-detail button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Locate the exact date opened by the selected weekday's detail link. */
+.rhythm-weeks [data-locator] {
+  position: relative;
+}
+.rhythm-weeks [data-locator]::before {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 5px;
+  left: calc(50% - 4px);
+  bottom: calc(100% + 4px);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: var(--ink);
+  transition: none;
+}
+:where(#rhythm:has(.rhythm-detail button:is(:hover, :focus-visible))) .rhythm-weeks [data-locator] {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 18%, transparent);
+}
+.edition[data-motion="on"] {
+  & .report-block[data-entered="true"] .rhythm-weeks i[data-empty="false"] {
+    animation: rhythm-beat 340ms var(--ease-out) var(--beat);
+  }
+  & .rhythm-weeks [data-locator] {
+    transition: box-shadow var(--change);
+  }
+  & .rhythm-weeks [data-locator]::before {
+    transition: transform 320ms var(--ease-spring);
+    @starting-style {
+      transform: translateY(3px) scale(0.5);
+    }
+  }
+  & .rhythm-detail svg {
+    transition: transform var(--change);
+  }
+  & .rhythm-detail button:is(:hover, :focus-visible) svg {
+    transform: translateY(-2px);
+  }
+}
+@keyframes rhythm-beat {
+  32% {
+    transform: translateY(5px);
+  }
+  72% {
+    transform: translateY(-1px);
+  }
+}
+@media (max-width: 1080px) {
+  #rhythm {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 24px;
+  }
+  .rhythm-chart {
+    grid-area: auto;
+  }
+  .rhythm-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-height: 0;
+  }
+}
+@media (max-width: 720px) {
+  .rhythm-chart {
+    --rhythm-columns: max(28px, 2.1em) minmax(0, 1fr) max(48px, 4em);
+  }
+  .rhythm-row,
+  .rhythm-axis {
+    gap: 6px;
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .rhythm-row {
+    min-height: var(--control-size);
+  }
+  .rhythm-volume {
+    display: none;
+  }
+  .rhythm-weeks i[data-peak="true"] {
+    outline-offset: 1px;
+  }
+  .rhythm-key {
+    font-size: 12px;
+    gap: 8px 20px;
+  }
+}
+@media (max-width: 540px) {
+  .rhythm-axis::before {
+    content: "星期";
+    text-align: left;
+  }
+  .rhythm-axis .rhythm-weeks span span {
+    display: none;
+  }
+  .rhythm-weeks i[data-empty="false"] {
+    width: min(65%, 5px);
+    height: calc(4px + 16px * var(--amount));
+    border-radius: 6px;
+  }
+  .rhythm-weeks [data-locator]::before {
+    bottom: calc(100% + 3px);
+    height: 4px;
+  }
+  .rhythm-key :nth-child(2) i,
+  .rhythm-key :last-child > i {
+    width: 4px;
+    height: 6px;
+    border-radius: 6px;
+  }
+  .rhythm-key :nth-child(2) i:nth-child(2) {
+    height: 10px;
+  }
+  .rhythm-key :nth-child(2) i:nth-child(3),
+  .rhythm-key :last-child > i {
+    height: 14px;
+  }
+  .rhythm-detail {
+    display: block;
+    min-height: 88px;
+  }
+}
+
+/* Short months at the edge may share almost their whole label with a neighbour. */
+@media (max-width: 1240px) {
+  .rhythm-axis [data-short="true"] {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .rhythm-axis [data-dense="true"] > :nth-child(even) {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .rhythm-weeks i,
+  .rhythm-key i {
+    forced-color-adjust: none;
+    --action: CanvasText;
+    --muted: CanvasText;
+    --line: Canvas;
+    --marker: Highlight;
+  }
+}

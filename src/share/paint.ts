@@ -1,14 +1,17 @@
 import { iconSrc, wordmarkRatio, wordmarkSrc } from '../brand.ts'
-import type { Report } from '../report.ts'
+import { number, type Report } from '../report.ts'
 import {
   axisDates,
   type FlowChart,
   flowGradient,
   isSparse,
+  monthArcs,
   paintBars,
   paintRiver,
   shortDate,
 } from '../reports/ai/flow/chart.ts'
+import { orbitColor, paintOrbit } from '../reports/ai/flow/orbit.ts'
+import { calendarSpectrum } from '../reports/ai/flow/spectrum.ts'
 import { paintWeave } from '../reports/ai/flow/weave.ts'
 import { engraving, paperGrain } from './engraving.ts'
 import { daySlots, type Edition, type Format, type PosterText, sizes } from './model.ts'
@@ -74,9 +77,92 @@ function paintSummary(ctx: Context, portrait: boolean, paper: boolean) {
   ctx.restore()
 }
 
-// Cache only for the lifetime of this chart in the open share sheet. Neither
-// the signature nor the selected headline changes the expensive river surface.
-export function dailyArtwork(chart: FlowChart, report: Report, paper: boolean) {
+// The same square and twelve o'clock origin as the interactive dial.
+function orbitPrint(chart: FlowChart) {
+  let dial: HTMLCanvasElement | undefined
+  return (ctx: Context) => {
+    if (!dial) {
+      const art = surface(1800, 1800)
+      paintOrbit(art, chart, false)
+      dial = art.canvas
+    }
+    ctx.drawImage(dial, -500, -500, 1000, 1000)
+    const { calendar, peak } = chart
+    const day = calendar[peak]
+    const tied = calendar.some((d, i) => i !== peak && d.tokens === day.tokens)
+    const accent = '#bf492d'
+    const gradient = orbitColor(ctx, false, calendarSpectrum(chart))
+    ctx.lineWidth = 10
+    const arcs = monthArcs(chart)
+    for (const { start, span, length } of arcs) {
+      const angle = (start - 0.25) * Math.PI * 2
+      ctx.beginPath()
+      ctx.arc(0, 0, 440, angle, angle + span * 2 * Math.PI)
+      ctx.strokeStyle = '#dbe1eb'
+      ctx.stroke()
+      if (!length) continue
+      ctx.beginPath()
+      ctx.arc(0, 0, 440, angle, angle + length * 2 * Math.PI)
+      ctx.strokeStyle = gradient
+      ctx.stroke()
+    }
+    const step = (2 * Math.PI) / calendar.length
+    ctx.save()
+    ctx.rotate((peak + 0.5) * step)
+    ctx.fillStyle = accent
+    ctx.fillRect(-1.6, -415, 3.2, 199)
+    ctx.beginPath()
+    ctx.arc(0, -415, 9, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = 3
+    ctx.stroke()
+    ctx.restore()
+    for (const m of arcs) {
+      const a = m.label * Math.PI * 2
+      const current = m.month === day.month
+      line(
+        ctx,
+        String(m.month).padStart(2, '0'),
+        478 * Math.sin(a),
+        9 - 478 * Math.cos(a),
+        25,
+        current ? 650 : 440,
+        current ? accent : graphite,
+        56,
+        'center',
+      )
+    }
+    line(ctx, tied ? '并列峰值' : '单日峰值', 0, -82, 26, 490, accent, 200, 'center')
+    line(ctx, day.date.slice(5).replace('-', ' / '), 0, -1, 70, 490, navy, 315, 'center', -2)
+    line(ctx, number(day.tokens), 0, 68, 43, 535, graphite, 320, 'center', -1)
+    line(ctx, 'Tokens', 0, 110, 25, 440, graphite, 200, 'center')
+  }
+}
+
+// No calendar, ticks or date labels on the private version.
+function fixedOrbit(ctx: Context) {
+  ctx.translate(-450, 0)
+  ctx.strokeStyle = flowGradient(ctx, 900)
+  ctx.lineWidth = 1.8
+  ctx.globalAlpha = 0.62
+  for (let i = 0; i < 90; i++) {
+    const phase = i / 90
+    ctx.beginPath()
+    for (let j = 0; j <= 720; j++) {
+      const a = (Math.PI * j) / 360
+      const r = 310 + 68 * Math.sin(4 * a + 4 * phase) + 50 * Math.cos(5 * a - 3 * phase)
+      ctx.lineTo(450 + r * Math.cos(a), r * Math.sin(a))
+    }
+    ctx.closePath()
+    ctx.stroke()
+  }
+}
+
+// Cache the expensive artwork only while the sheet is open.
+export function dailyArtwork(chart: FlowChart, report: Report, edition: Edition) {
+  if (edition === 'orbit') return orbitPrint(chart)
+  const paper = edition === 'paper'
   let river: HTMLCanvasElement | undefined
   const sparse = isSparse(report)
   const twoRows = sparse && report.days.length > 4
@@ -200,23 +286,20 @@ export async function loadAssets() {
   return { icon, wordmark, darkMark: mark.canvas }
 }
 
-function paintHeadline(ctx: Context, text: PosterText, portrait: boolean, paper: boolean) {
+function paintHeadline(
+  ctx: Context,
+  text: PosterText,
+  portrait: boolean,
+  edition: Edition,
+  right: number,
+) {
   const left = ctx.canvas.width * 0.055
-  const baseline = portrait ? 460 : 325
-  const limit = portrait ? ctx.canvas.width - left : ctx.canvas.width - left - 590
-  const size = portrait ? 241 : 166
-  const primary = paper ? cobalt : ink
-  const secondary = paper ? graphite : muted
-  line(
-    ctx,
-    text.title,
-    left,
-    portrait ? 254 : 175,
-    portrait ? 35 : 27,
-    470,
-    secondary,
-    ctx.canvas.width * 0.43,
-  )
+  const orbit = edition === 'orbit'
+  const baseline = orbit ? (portrait ? 439 : 480) : portrait ? 460 : 325
+  const limit = portrait || orbit ? right : right - 590
+  const size = orbit ? (portrait ? 211 : 179) : portrait ? 241 : 166
+  const primary = orbit ? navy : edition === 'paper' ? cobalt : ink
+  const secondary = orbit ? '#3155ce' : edition === 'paper' ? graphite : muted
   ctx.save()
   ctx.font = `490 ${size}px ${font}`
   ctx.letterSpacing = `${-size * 0.044}px`
@@ -251,16 +334,19 @@ export function renderPoster(
   const portrait = format === 'portrait'
   const edge = width * 0.055
   const paper = edition === 'paper'
-  const primary = paper ? navy : ink
-  const secondary = paper ? graphite : muted
-  ctx.fillStyle = paper ? '#f6f5ef' : '#07080b'
+  const orbit = edition === 'orbit'
+  const split = orbit && !portrait
+  const right = split ? 747 : width - edge
+  const primary = paper || orbit ? navy : ink
+  const secondary = paper || orbit ? graphite : muted
+  ctx.fillStyle = orbit ? '#f8f9fc' : paper ? '#f6f5ef' : '#07080b'
   ctx.fillRect(0, 0, width, height)
   const size = portrait ? 98 : 80
-  const cy = portrait ? 99 : 72
+  const cy = portrait ? 99 : split ? 111 : 72
   const wordWidth = size * 0.62 * wordmarkRatio
   ctx.drawImage(assets.icon, edge, cy - size * 0.5, size, size)
   ctx.drawImage(
-    paper ? assets.darkMark : assets.wordmark,
+    paper || orbit ? assets.darkMark : assets.wordmark,
     edge + size * 1.09,
     cy - size * 0.275,
     wordWidth,
@@ -269,28 +355,49 @@ export function renderPoster(
   line(
     ctx,
     text.byline,
-    width - edge,
-    portrait ? 116 : 83,
+    right,
+    cy + (portrait ? 17 : 11),
     portrait ? 39 : 31,
     500,
     primary,
-    width - 2 * edge - wordWidth - size * 1.5,
+    right - edge - wordWidth - size * 1.5,
     'right',
   )
 
-  if (paper) {
-    ctx.fillStyle = '#172c763f'
-    ctx.fillRect(edge, portrait ? 181 : 130, width - 2 * edge, 2)
-    ctx.fillRect(edge, portrait ? 1396 : 780, width - 2 * edge, 2)
+  if (paper || orbit) {
+    ctx.fillStyle = orbit ? '#ced6e4' : '#172c763f'
+    ctx.fillRect(edge, split || portrait ? 181 : 130, right - edge, 2)
+    ctx.fillRect(edge, split ? 582 : portrait ? 1396 : 780, right - edge, 2)
   }
-  paintHeadline(ctx, text, portrait, paper)
-  if (artwork) artwork(ctx, portrait)
+  const titleY = split ? 302 : portrait ? 254 : 175
+  line(ctx, text.title, edge, titleY, portrait ? 35 : 27, 470, secondary, (right - edge) * 0.55)
+  line(
+    ctx,
+    text.note,
+    right,
+    titleY,
+    portrait ? 27 : 22,
+    470,
+    secondary,
+    (right - edge) * 0.44,
+    'right',
+  )
+  paintHeadline(ctx, text, portrait, edition, right)
+  if (orbit) {
+    ctx.save()
+    ctx.translate(portrait ? 600 : 1175, portrait ? 919 : 420)
+    const scale = portrait ? 0.91 : 0.76
+    ctx.scale(scale, scale)
+    if (artwork) artwork(ctx, portrait)
+    else fixedOrbit(ctx)
+    ctx.restore()
+  } else if (artwork) artwork(ctx, portrait)
   else paintSummary(ctx, portrait, paper)
 
-  const colWidth = portrait ? (width - 2 * edge) / 3 : 204
-  const base = portrait ? 1489 : 275
+  const colWidth = split ? 239 : portrait ? (width - 2 * edge) / 3 : 204
+  const base = split ? 690 : portrait ? 1489 : 275
   text.facts.forEach(({ label, value }, i) => {
-    const x = (portrait ? edge : width - edge - 535) + i * colWidth
+    const x = (portrait || split ? edge : width - edge - 535) + i * colWidth
     line(
       ctx,
       label,
@@ -305,26 +412,13 @@ export function renderPoster(
       ctx,
       value,
       x,
-      base + (portrait ? 42 : 41),
-      portrait ? 52 : 38,
+      base + (split ? 52 : portrait ? 42 : 41),
+      portrait ? 52 : split ? 45 : 38,
       535,
       primary,
       colWidth - 12,
     )
   })
-  // Keep longer coverage notes above the chart, away from the three fact columns.
-  const noteY = portrait ? 254 : 175
-  line(
-    ctx,
-    text.note,
-    width - edge,
-    noteY,
-    portrait ? 27 : 22,
-    470,
-    secondary,
-    width * 0.44,
-    'right',
-  )
   if (paper) paperGrain(ctx)
   return ctx.canvas
 }

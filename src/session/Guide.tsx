@@ -1,4 +1,4 @@
-import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { Sheet } from '../ui.tsx'
 import { agentPrompt, getLauncher } from './prompt.ts'
@@ -41,7 +41,8 @@ function Start({ digest }: { digest?: string }) {
   return (
     <>
       <p>
-        在有使用记录的电脑上，把提示词发给 Codex、Claude Code 等本机助手。完成后，浏览器会打开年报。
+        在保存使用记录的电脑上，把提示词发给 Codex 或 Claude Code
+        等本机助手。统计完成后，浏览器会自动打开年报。
       </p>
       <div className="start-options">
         <label className="year-choice">
@@ -90,13 +91,14 @@ function Start({ digest }: { digest?: string }) {
         type="button"
         onClick={copy}
         disabled={state === 'copying'}
+        aria-busy={state === 'copying'}
       >
         {state === 'done' ? (
           <CheckIcon aria-hidden size={18} />
         ) : (
           <CopyIcon aria-hidden size={18} />
         )}
-        {state === 'done' ? '已复制提示词' : '复制提示词'}
+        {state === 'done' ? '已复制提示词' : state === 'copying' ? '正在复制…' : '复制提示词'}
       </button>
       <p className="fine copy-status" role="status">
         {state === 'done'
@@ -106,7 +108,9 @@ function Start({ digest }: { digest?: string }) {
             : '复制不会启动统计，也不会上传使用记录。'}
       </p>
       <details ref={preview}>
-        <summary>查看完整提示词</summary>
+        <summary>
+          查看完整提示词 <CaretDownIcon aria-hidden size={16} />
+        </summary>
         {launcher && (
           <p className="fine">
             需要 Node.js 22.18+ 和 Tokscale。仅在能打开浏览器的本机环境中运行。
@@ -122,7 +126,9 @@ function Start({ digest }: { digest?: string }) {
         )}
       </details>
       <details>
-        <summary>我在用 Neko</summary>
+        <summary>
+          我在用 Neko <CaretDownIcon aria-hidden size={16} />
+        </summary>
         <p>
           应用内的年报按钮还在计划中。现在可以用上方的提示词生成，统计范围可能与 Neko 略有不同。
         </p>
@@ -154,17 +160,30 @@ function Method({ local, sparse }: Pick<Props, 'local' | 'sparse'>) {
         </>
       ) : (
         <>
-          <h3>趋势和日柱</h3>
+          <h3>年轮与流线</h3>
           <p>
-            曲线表示平滑后的趋势，概览日柱按用量的平方根缩放，明细按原值比例绘制。只有一个月有记录时，横轴按天展开。没有记录并不代表没有使用。
+            年轮从正上方开始，顺时针读日期。外圈彩弧越长，当月用量越大。流线从左往右读，曲线显示平滑趋势。只有一个月有记录时，直接按天展示。
           </p>
-          <p>在图上移动查看，点击锁定。拖动或按方向键调整日期，回车看明细，Esc 重置日期。</p>
+          <p>
+            点按或横拖选日期，上下滑动可继续阅读。用方向键选日，回车看明细，Esc
+            重置日期。回放结束后恢复原日期。图表右上角可暂停整页动效。
+          </p>
+          <p>
+            点概览图的月份可跳到每日用量。工具与模型区点月份可锁定对比，再点一次或按 Esc 取消。用
+            Tab 进入月份组后，左右键移动，回车或空格确认。
+          </p>
         </>
       )}
       <h3>天数和用量</h3>
       <p>
         按数据来源的日历日期计算。单日 Token
-        总量大于零计一天。一天内可以使用多个工具和模型。估算费用不代表实际账单。
+        总量大于零计一天，同一天可使用多个工具和模型。缺少记录的日期可能存在未统计的用量。
+      </p>
+      {!sparse && <p>概览中日柱的高度按用量的平方根缩放，明细按原值绘制。</p>}
+      <h3>用量构成</h3>
+      <p>
+        每层的厚度和横条的长度都表示该类 Token
+        占总用量的比例。点击色层或名称查看说明。费用按已知价格估算，实际支出以账单为准。
       </p>
       <h3>分享前</h3>
       <p>

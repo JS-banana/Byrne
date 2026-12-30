@@ -25,14 +25,18 @@ export function milestones(report: Report): Moment[] {
   for (const d of days) {
     volume += d.tokens
     if (volume >= total / 2) {
-      add({ date: d.date, title: '累计用量达到一半', body: `累计 ${compact(volume, 2)} Tokens` })
+      add({
+        date: d.date,
+        title: volume === total / 2 ? '累计恰好一半' : '累计过半',
+        body: `当日 ${compact(d.tokens, 2)} Tokens`,
+      })
       break
     }
   }
   const first = days[0],
     last = days[days.length - 1]
-  add({ date: first.date, title: '首条用量记录', body: `${compact(first.tokens, 2)} Tokens` })
-  add({ date: last.date, title: '最近一次记录', body: `${compact(last.tokens, 2)} Tokens` })
+  add({ date: first.date, title: '首次记录', body: `${compact(first.tokens, 2)} Tokens` })
+  add({ date: last.date, title: '最近记录', body: `${compact(last.tokens, 2)} Tokens` })
   return Array.from(moments.values()).sort((a, b) => a.date.localeCompare(b.date))
 }
 
