@@ -13,7 +13,7 @@ export type DaySelection = { month: number; date?: string; peaks: boolean }
 export type Category = 'clients' | 'models'
 export const monthOf = (date: string) => Number(date.slice(5, 7))
 export const shortDate = (date: string) => `${monthOf(date)}月${Number(date.slice(-2))}日`
-const monthRange = (from: number, to: number) => `${from}月到${to}月`
+const monthRange = (from: number, to: number) => `${from}月至${to}月`
 
 export function visibleMonths(report: Report, through?: string, from?: string) {
   return report.months.filter(
@@ -62,40 +62,43 @@ export function dailyStory(report: Report, peaks: boolean) {
   const { peak, frequent, peakTie, frequentTie, days, total, halfDays, halfTokens } = report
   if (report.aggregates)
     return {
-      title: '按记录日期查看用量',
-      body: `共 ${days.length} 天有记录，合计 ${number(total)} Tokens。`,
+      title: `${days.length} 天有用量记录`,
+      body: '含跨日汇总，部分用量集中记在同一天。',
     }
   if (days.length === 1)
     return {
-      title: `只有${shortDate(days[0].date)}有用量记录`,
-      body: `这一天共用了 ${number(total)} Tokens。`,
+      title: `仅${shortDate(days[0].date)}有记录`,
+      body: '',
     }
   if (peaks) {
     const rounded = Math.round((halfTokens / total) * 100)
-    const ratio = rounded === 100 && halfTokens < total ? '超过 99%' : `为 ${rounded}%`
+    const ratio = rounded === 100 && halfTokens < total ? '占比超过 99%' : `占总用量的 ${rounded}%`
     return {
-      title: `用量最高的 ${halfDays} 天，合计占比${ratio}`,
-      body: `按单日用量从高到低累加，前 ${halfDays} 天共 ${number(halfTokens)} Tokens。`,
+      title: `用量最高的 ${halfDays} 天，${ratio}`,
+      body: `合计 ${number(halfTokens)} Tokens`,
     }
   }
   if (report.singleMonth)
     return {
-      title: `${peak.month}月有 ${peak.days} 天使用了 AI`,
-      body: `当月共 ${number(peak.tokens)} Tokens，其中${shortDate(report.busiest.date)}用了 ${number(report.busiest.tokens)}。`,
+      title: `${peak.month}月活跃 ${peak.days} 天`,
+      body: '',
     }
   const topUsage = `${peak.month}月用量最高`
-  const topDays = `${frequent.month}月用得最勤`
-  const topUsageBody = `${peak.month}月用了 ${peak.days} 天，用量达到 ${compact(peak.tokens, 2)} Tokens。`
-  const topDaysBody = `${frequent.month}月有 ${frequent.days} 天使用了 AI。`
+  const topDays = `${frequent.month}月最活跃`
+  const usage = share(peak.tokens, total)
   if (peakTie && frequentTie)
     return {
-      title: `${report.seenMonths} 个月有使用记录`,
-      body: `共活跃 ${days.length} 天，有多个月份并列最高，各用 ${number(peak.tokens)} Tokens。`,
+      title: `${report.seenMonths} 个月有记录`,
+      body: `月用量和活跃天数均有并列，最高分别为 ${compact(peak.tokens, 2)} Tokens 和 ${frequent.days} 天。`,
     }
-  if (peakTie) return { title: topDays, body: `${topDaysBody}有多个月份的用量并列最高。` }
-  if (frequentTie) return { title: topUsage, body: `${topUsageBody}有多个月份的活跃天数并列最多。` }
-  if (peak.month === frequent.month) return { title: `${topUsage}，也用得最勤`, body: topUsageBody }
-  return { title: `${topUsage}，${topDays}`, body: topUsageBody + topDaysBody }
+  if (peakTie) return { title: topDays, body: `活跃 ${frequent.days} 天。多个月份用量并列最高。` }
+  if (frequentTie) return { title: topUsage, body: `用量占比 ${usage}。多个月份并列最活跃。` }
+  if (peak.month === frequent.month)
+    return { title: `${topUsage}\n也最活跃`, body: `活跃 ${peak.days} 天，用量占比 ${usage}。` }
+  return {
+    title: `${topUsage}\n${topDays}`,
+    body: `${peak.month}月用量占比 ${usage}，${frequent.month}月活跃 ${frequent.days} 天。`,
+  }
 }
 
 function share(value: number, total: number) {
@@ -115,8 +118,8 @@ function contrastingMonth(report: Report) {
     if (byDay === byToken || nextDay?.days === byDay.days || nextToken?.tokens === byToken.tokens)
       continue
     return {
-      title: `${m.month}月，${displayName(byToken.name, 22)} 用量最高`,
-      body: `${displayName(byDay.name, 28)} 用了 ${byDay.days} 天，${displayName(byToken.name, 28)} 用了 ${byToken.days} 天。后者占当月用量的 ${share(byToken.tokens, m.tokens)}。`,
+      title: [`${m.month}月，${displayName(byToken.name, 22)}`, '用量最高'],
+      body: `当月用量占比 ${share(byToken.tokens, m.tokens)}，比 ${displayName(byDay.name, 28)} 少用 ${byDay.days - byToken.days} 天。`,
     }
   }
   return undefined
@@ -135,33 +138,39 @@ export function toolView(report: Report, category: Category, metric: Metric) {
     category === 'clients' && metric === 'tokens' ? contrastingMonth(report) : undefined
   let title =
     metric === 'days'
-      ? `${name} 用了 ${winner.days} 天`
-      : `${name} 占总用量的 ${share(winner.tokens, report.total)}`
-  let body = `共用过 ${groups.length} 个${noun}。${name} 的用量为 ${number(winner.tokens)} Tokens。`
+      ? [name, `用了 ${winner.days} 天`]
+      : [name, `用量占比 ${share(winner.tokens, report.total)}`]
+  let body = `共 ${number(winner.tokens)} Tokens，用量占比 ${share(winner.tokens, report.total)}。`
   if (report.aggregates) {
-    title = `共记录 ${groups.length} 个${noun}`
-    body = '数据含汇总记录，仅比较已记录的用量和日期。'
+    title = [`共记录 ${groups.length} 个${noun}`]
+    body = '含跨日汇总，天数按记录日期计算。'
   } else if (contrast) {
     title = contrast.title
     body = contrast.body
   } else if (change && metric === 'days') {
     const { a, b } = change
-    title = `${monthRange(b.from, b.to)}，${displayName(b.name, 22)} 用得最勤`
-    body = `${monthRange(a.from, a.to)}，${displayName(a.name, 26)} 每月的活跃天数最多。`
+    title = [`${monthRange(b.from, b.to)}，`, `最常用 ${displayName(b.name, 22)}`]
+    body = `${monthRange(a.from, a.to)}，${displayName(a.name, 26)} 每月活跃天数最多。`
   } else if (leaders.length > 1) {
-    title = `${leaders.length} 个${noun}并列${metric === 'days' ? '使用天数最多' : '用量最高'}`
-    body = `各有 ${number(peak)}${metric === 'days' ? ' 个活跃日。' : ' Tokens。'}`
+    title = [`${leaders.length} 个${noun}并列第一`]
+    body = metric === 'days' ? `各活跃 ${peak} 天` : `各用 ${number(peak)} Tokens`
   } else if (metric === 'tokens') {
-    body = `${name} 在 ${winner.days} 个活跃日里共用了 ${number(winner.tokens)} Tokens。`
+    body = `活跃 ${winner.days} 天，合计 ${number(winner.tokens)} Tokens。`
   }
-  return { noun, groups, amounts, title, body }
+  return { noun, groups, amounts, title: title.join(' '), phrases: title, body }
 }
 
 export function rankingFor(groups: Group[], metric: Metric, month: number) {
-  return groups
+  const rows = groups
     .map((g) => ({ name: g.name, value: month ? g.months[month - 1][metric] : g[metric] }))
     .filter((g) => g.value > 0)
     .sort((a, b) => b.value - a.value)
+  let rank = 0
+  return rows.map((row, index) => {
+    const same = rows[index - 1]?.value === row.value
+    if (!same) rank = index + 1
+    return { ...row, rank, tied: same || rows[index + 1]?.value === row.value }
+  })
 }
 
 // Choose one scale for the whole table. Tiny nonzero cells must not round to zero.

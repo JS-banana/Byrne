@@ -157,3 +157,22 @@ export function axisDates(chart: FlowChart) {
     return { index, date, position: (index + 0.5) / n, label: Number(date.slice(-2)) }
   })
 }
+
+// All months use one arc length per token, even in leap years and when
+// the first or last month is partial. Leave room between adjacent tracks.
+export function monthArcs({ months, calendar }: FlowChart) {
+  const scale = Math.max(...months.map((m) => m.tokens / m.length))
+  // Leave a target on either side of twelve o'clock even if an edge month
+  // covers a single day. Arc lengths and the needle remain calendar-accurate.
+  const gap = 0.036
+  return months.map((m, index) => ({
+    month: m.month,
+    label: Math.min(
+      1 - gap * (months.length - index - 0.5),
+      Math.max(gap * (index + 0.5), (m.start + m.length / 2) / calendar.length),
+    ),
+    start: (m.start + 0.055 * m.length) / calendar.length,
+    span: (0.89 * m.length) / calendar.length,
+    length: scale > 0 ? (0.89 * m.tokens) / scale / calendar.length : 0,
+  }))
+}

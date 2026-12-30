@@ -8,9 +8,9 @@ export const metadata: Metadata = {
   description: '在一条时间线上回看全年的 AI 用量、每天的变化和常用模型，保存自己的年度海报。',
 }
 export const viewport: Viewport = {
-  themeColor: '#07080b',
+  themeColor: '#f8f9fc',
   viewportFit: 'cover',
-  colorScheme: 'dark',
+  colorScheme: 'light',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

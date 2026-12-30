@@ -1,11 +1,13 @@
 import { ArrowUpIcon, CaretRightIcon } from '@phosphor-icons/react'
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useState } from 'react'
-import { compact, type Group, type Metric, type Month, number } from '../../../report.ts'
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef, useState } from 'react'
+import { type Group, type Metric, type Month, number } from '../../../report.ts'
+import { useButtonRow } from '../../../ui.tsx'
 import { columnScale } from './model.ts'
 import { trendTracks } from './trends.ts'
 
 interface Props {
   groups: Group[]
+  description: string
   marks: number[]
   months: Month[]
   maxima: number[]
@@ -17,10 +19,55 @@ interface Props {
   onRank: (month: number) => void
   onMonth: (month: number) => void
 }
-const colors = ['var(--c4)', 'var(--c6)', 'var(--c10)', 'var(--c1)', 'var(--c12)', 'var(--c11)']
+const seriesColors = [
+  'var(--teal)',
+  'var(--violet)',
+  'var(--vermilion)',
+  'var(--blue)',
+  'var(--rose)',
+  'var(--ochre)',
+]
+
+// Join adjacent monthly readings only. Gaps keep their own empty column.
+function Profile({ points }: { points: { height: number }[] }) {
+  const line = points
+    .map(({ height }, index) => {
+      if (!height) return ''
+      return `${points[index - 1]?.height ? 'L' : 'M'}${index + 0.5},${1 - height}`
+    })
+    .join('')
+  return (
+    <svg
+      className="trend-profile"
+      aria-hidden
+      viewBox={`0 0 ${points.length} 1`}
+      preserveAspectRatio="none"
+    >
+      <path d={line} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+function SeriesMark({ index }: { index: number }) {
+  return (
+    <svg
+      className="series-mark"
+      viewBox="-24 -24 48 48"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.1"
+    >
+      {Array.from({ length: 12 }, (_, i) => i * 15).map((angle) => (
+        <ellipse key={angle} rx={4 + index * 2.5} ry="21" transform={`rotate(${angle})`} />
+      ))}
+    </svg>
+  )
+}
 
 export function Trends({
   groups,
+  description,
   months,
   metric,
   scope,
@@ -34,6 +81,12 @@ export function Trends({
 }: Props) {
   const [pick, setPick] = useState(0)
   const [hover, setHover] = useState(0)
+  const monthButtons = useRef<HTMLFieldSetElement>(null)
+  const monthButton = useButtonRow(pick || months[0]?.month)
+  function clear() {
+    setPick(0)
+    setHover(0)
+  }
   function select(m: number) {
     setHover(0)
     setPick(pick === m ? 0 : m)
@@ -41,20 +94,19 @@ export function Trends({
   function interaction(m: number) {
     return {
       onClick: () => select(m),
-      onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
-        if (e.pointerType === 'mouse') setHover(m)
+      // Restoring focus after "查看全年" can scroll a cell under a stationary
+      // pointer. Only actual pointer movement should start a fresh preview.
+      onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
+        if (!pick && e.pointerType === 'mouse') setHover(m)
       },
       onPointerLeave: () => setHover(0),
       onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
-        if (e.key === 'Escape') {
-          setPick(0)
-          setHover(0)
-        }
+        if (e.key === 'Escape') clear()
       },
       'aria-pressed': pick === m,
     }
   }
-  const month = hover || pick
+  const month = pick || hover
   const { rows, high } = trendTracks(groups, months, metric, maxima)
   const single = months.filter((m) => m.days).length === 1
   const days = metric === 'days'
@@ -67,18 +119,24 @@ export function Trends({
     <>
       <div
         className={single ? 'tracks one-track' : 'tracks'}
+        data-wide={!days && groups.some((group) => group.tokens >= 1e11)}
         style={{ '--months': months.length } as CSSProperties}
       >
         {!single && (
           <>
             <div className="tracks-captions">
-              <span>{noun}</span>
+              <span>{days ? noun : `月用量（${scale.unit}）`}</span>
               <span>
                 {title}
-                {days ? (combined ? '记录天数' : '活跃天数') : '用量'}
+                {days ? (combined ? '记录天数' : '活跃天数') : '用量（Tokens）'}
               </span>
             </div>
-            <fieldset className="track-months" aria-label={`${noun}月度趋势`}>
+            <fieldset
+              ref={monthButtons}
+              className="track-months"
+              aria-label={`选择${noun}对比月份`}
+              aria-description="左右键移动，回车或空格选择月份，Esc 查看全部月份"
+            >
               {months.map(({ month: m, days: activeDays }) => {
                 const names = rows
                   .map(({ group }) => `${group.name} ${label(group.months[m - 1][metric])}`)
@@ -89,6 +147,7 @@ export function Trends({
                     key={m}
                     aria-label={`${m}月，${activeDays ? names : '无记录'}`}
                     data-active={month === m}
+                    {...monthButton(m)}
                     {...interaction(m)}
                   >
                     <span>
@@ -115,16 +174,17 @@ export function Trends({
             <div
               key={group.name}
               className="track"
-              style={{ '--series': colors[marks[i]] } as CSSProperties}
+              style={{ '--series': seriesColors[marks[i]] } as CSSProperties}
             >
               <div className="track-name">
+                <SeriesMark index={marks[i]} />
                 <bdi>{group.name}</bdi>
                 <small>
                   {!value
                     ? '暂无记录'
                     : days
-                      ? `占${month ? '当月' : '总'}用量 ${percent}%`
-                      : `${month ? '当月' : scope}${combined ? '记录' : '活跃'} ${period.days} 天`}
+                      ? `用量占比 ${percent}%`
+                      : `${combined ? '记录' : '活跃'} ${period.days} 天`}
                 </small>
               </div>
               {single ? (
@@ -133,9 +193,9 @@ export function Trends({
                 </div>
               ) : (
                 <div className="track-strips">
-                  {/* Each cell repeats its column header action. The header is
-                      the keyboard path, so a six-row chart still takes 12 tabs. */}
-                  {points.map((p) => (
+                  <Profile points={points} />
+                  {/* Cells repeat their column action. Keyboard users enter at the month header. */}
+                  {points.map((p, column) => (
                     <button
                       type="button"
                       tabIndex={-1}
@@ -147,18 +207,24 @@ export function Trends({
                     >
                       <span className="track-column">
                         {p.value > 0 && (
-                          <i data-lead={p.lead} style={{ height: `${100 * p.height}%` }} />
+                          <i
+                            data-lead={p.lead}
+                            style={
+                              {
+                                height: `${100 * p.height}%`,
+                                '--stop': (column + 0.5) / points.length,
+                              } as CSSProperties
+                            }
+                          />
                         )}
                       </span>
-                      <span className="cell-label">
-                        {days ? scale.text(p.value) : p.value ? compact(p.value, 1) : '—'}
-                      </span>
+                      <span className="cell-label">{scale.text(p.value)}</span>
                     </button>
                   ))}
                 </div>
               )}
-              <div className="track-number">
-                {!single && <small>{title}</small>}
+              <div className={days ? 'track-number' : 'track-number volume'}>
+                {month > 0 && <small>{title}</small>}
                 <strong>{value ? number(value) : '—'}</strong>
                 {value > 0 && <span>{days ? ' 天' : ' Tokens'}</span>}
               </div>
@@ -168,13 +234,27 @@ export function Trends({
       </div>
       <div className="track-footer">
         {pick > 0 ? (
-          <button type="button" className="ghost" onClick={() => setPick(0)}>
-            查看{scope}
-          </button>
-        ) : !single ? (
-          <p className="fine">点选月份，查看各项的准确数值。</p>
+          <div className="track-choice">
+            <span>已选 {pick} 月</span>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                monthButtons.current
+                  ?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+                  ?.focus()
+                clear()
+              }}
+            >
+              查看{scope}
+            </button>
+          </div>
         ) : (
-          <span />
+          <div className="track-key fine">
+            {!single && <span className="track-leading">当月最高</span>}
+            {days && groups.length > 1 && <span>天数按{noun}分别统计</span>}
+            {description && <span>{description}</span>}
+          </div>
         )}
         <div className="actions">
           {active?.days ? (
@@ -182,9 +262,20 @@ export function Trends({
               查看{pick}月明细 <ArrowUpIcon aria-hidden />
             </button>
           ) : null}
-          <button type="button" className="ghost" onClick={() => onRank(active?.days ? pick : 0)}>
-            {active?.days ? `${pick}月排名` : '完整排名'} <CaretRightIcon aria-hidden />
-          </button>
+          {active && !active.days ? (
+            <span className="fine" role="status">
+              {pick}月无用量记录
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="ghost"
+              aria-haspopup="dialog"
+              onClick={() => onRank(pick)}
+            >
+              {pick ? `${pick}月排名` : '完整排名'} <CaretRightIcon aria-hidden />
+            </button>
+          )}
         </div>
       </div>
     </>

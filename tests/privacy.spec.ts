@@ -60,6 +60,23 @@ test('相同汇总与不同日期的报告，关闭每日数据后导出的 PNG 
     await page.getByRole('checkbox').uncheck()
     expect((await png(page)).equals(privateA)).toBe(true)
 
+    // Crossing eight active days enables the orbit print, including its
+    // month-length arcs. Neither those nor their colours may leak dates.
+    const print = async (name: string, dates: string[]) => {
+      await open(name, dates)
+      await page.locator('[data-action=share]').first().click()
+      await expect(
+        page.getByRole('dialog').getByRole('button', { name: '年轮', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true')
+      const visible = await png(page)
+      await page.getByRole('checkbox').uncheck()
+      return { visible, hidden: await png(page) }
+    }
+    const orbitA = await print('orbit-a', [...first, '11-19'])
+    const orbitB = await print('orbit-b', [...second, '12-27'])
+    expect(orbitA.visible.equals(orbitB.visible)).toBe(false)
+    expect(orbitA.hidden.equals(orbitB.hidden)).toBe(true)
+
     await open('combined', first, true)
     await expect(page.locator('#overview')).toContainText('含跨日汇总')
     await expect(page.locator('#overview')).not.toContainText(/最长连用|峰值/)

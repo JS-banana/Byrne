@@ -49,7 +49,9 @@ test('按前若干天达到一半的精确集合选择日期，切到不同月�
   const month = dayView(report, { peaks: false, month: 6, date: '2026-12-03' })
   assert.equal(month.selected?.date, '2026-06-22')
   assert.match(dailyStory(report, true).title, /23 天.*51%/)
-  assert.match(dailyStory(report, false).title, /3月.*6月/)
+  const story = dailyStory(report, false)
+  assert.match(story.title, /3月.*6月/s)
+  assert.match(story.body, /25\.9%.*24 天/)
 })
 
 test('按天并列时日期排序稳定，同量边界不额外纳入日期', () => {
@@ -72,12 +74,20 @@ test('按天并列时日期排序稳定，同量边界不额外纳入日期', ()
 test('工具、模型和统计方式切换后，标题与排行引用相应的证据', () => {
   const report = reportFor(exampleUsage, 2026)
   const tools = toolView(report, 'clients', 'days')
-  assert.match(tools.title, /7月到10月.*Codex/)
+  assert.match(tools.title, /7月至10月.*Codex/)
   const amounts = toolView(report, 'clients', 'tokens')
   assert.match(amounts.title, /8月.*Claude Code/)
   assert.match(amounts.body, /49\.4%/)
   assert.equal(rankingFor(amounts.groups, 'tokens', 8)[0].value, 2961936)
   assert.equal(rankingFor(tools.groups, 'days', 8)[0].value, 11)
+  assert.deepEqual(
+    rankingFor(tools.groups, 'days', 11).map(({ rank, tied, value }) => [rank, tied, value]),
+    [
+      [1, true, 8],
+      [1, true, 8],
+      [3, false, 2],
+    ],
+  )
   assert.match(toolView(report, 'models', 'days').title, /78 天/)
   assert.match(toolView(report, 'models', 'tokens').title, /42\.2%/)
 })

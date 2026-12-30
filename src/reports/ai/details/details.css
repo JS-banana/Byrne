@@ -24,11 +24,50 @@
   gap: 12px;
 }
 
-.ai-detail-controls {
-  margin: clamp(24px, 4.2svh, 55px) 0 26px;
-  flex-wrap: wrap;
+/* Keep the range switch above both layouts so it stays put while switching. */
+.daily-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: clamp(26px, 3vw, 50px);
+}
+.daily-toolbar .folio {
+  margin: 0;
+  flex: 1;
+  white-space: nowrap;
+}
+.daily-toolbar .folio::after {
+  flex: 1;
+  width: 0;
 }
 
+.daily-heading,
+.ai-daily {
+  display: grid;
+  grid-template-columns: 35% minmax(0, 1fr);
+  column-gap: 6%;
+}
+.daily-heading {
+  align-items: center;
+}
+.daily-heading.peaks {
+  grid-template-columns: 1fr;
+}
+.daily-heading:not(.peaks) .story-line {
+  display: block;
+}
+.daily-heading .section-title em {
+  color: var(--action);
+  font-style: normal;
+  margin-right: 0.08em;
+}
+.daily-heading .section-intro {
+  margin-top: 18px;
+  text-wrap: pretty;
+}
+.ai-detail-controls {
+  flex-wrap: wrap;
+}
 .ai-detail-note,
 .ai-minihead small,
 .ai-day-list small {
@@ -37,109 +76,130 @@
   font-weight: 430;
   line-height: 1.6;
 }
-
 p.ai-detail-note {
   margin-top: 10px;
 }
 
-/* One shared, linear baseline. Only months with observed use have ink. */
+/* Month and day bars share the same baseline and linear scale within each plot. */
 .ai-months {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  border-bottom: 1px solid var(--line);
+  padding-top: 28px;
+  background: linear-gradient(var(--line), var(--line)) left bottom 42px / 100% 1px no-repeat;
 }
-
 .ai-months button {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  border-bottom: 2px solid transparent;
-  color: var(--ink);
-  padding: 14px 9%;
-  font-size: 15px;
-  font-weight: 520;
-}
-
-.ai-months button:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-
-.ai-months button:enabled:hover {
-  background: var(--soft);
-}
-.ai-months button[aria-pressed="true"] {
-  color: var(--month-color);
-  border-color: currentColor;
-  background: color-mix(in srgb, var(--month-color) 7%, transparent);
-}
-
-.ai-months i {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--secondary);
   position: relative;
-  height: clamp(40px, 6vh, 76px);
-  width: 100%;
-  border-bottom: 1px solid var(--line);
 }
-
+.ai-months button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.ai-months :where(button) > span {
+  order: 1;
+  display: flex;
+  height: 34px;
+  align-items: center;
+}
+.ai-months i {
+  display: flex;
+  align-items: end;
+  position: relative;
+  height: clamp(156px, 14vw, 225px);
+  width: 62%;
+}
 .ai-month-bar {
-  position: absolute;
-  inset: auto 0 0;
+  width: 100%;
   height: var(--amount);
-  min-height: 1px;
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
   background: linear-gradient(
     var(--month-color),
-    color-mix(in srgb, var(--month-color) 16%, transparent)
+    color-mix(in srgb, var(--month-color) 50%, transparent)
   );
-  opacity: 0.72;
-  border-radius: 2px 2px 0 0;
+  opacity: 0.84;
+  transition: opacity var(--change);
 }
-
 .ai-months small {
+  position: absolute;
+  bottom: calc(var(--amount) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: 12px;
+  white-space: nowrap;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  text-align: left;
+}
+.ai-months :is([aria-pressed="true"], :enabled:hover, :focus-visible) :is(small, span) {
+  color: var(--month-color);
+  font-weight: 640;
+}
+.ai-months :is([aria-pressed="true"], :enabled:hover, :focus-visible) .ai-month-bar {
+  opacity: 1;
+  background: linear-gradient(
+    var(--month-color),
+    color-mix(in srgb, var(--month-color) 78%, transparent)
+  );
+}
+.ai-months::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: auto auto 3px 0;
+  width: calc(100% / 12);
+  height: 2px;
+  background: linear-gradient(currentColor, currentColor) center / min(62%, 24px) 100% no-repeat;
+  color: var(--selected-color);
+  transform: translateX(calc(var(--month-index) * 100%));
+  transition: none;
 }
 
 .ai-daily {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(290px, 26%);
-  gap: min(4.1vw, 80px);
-  margin-top: clamp(32px, 5.4vh, 76px);
+  margin-top: clamp(32px, 3vw, 52px);
+  padding-top: clamp(30px, 3vw, 48px);
+  border-top: 1px solid var(--line);
 }
-
 .ai-minihead h3 {
+  flex: none;
   margin: 0;
-  font-size: 17px;
+  font-size: clamp(18px, 1.45vw, 23px);
   line-height: 1.5;
-  font-weight: 570;
+  font-weight: 600;
 }
-
+.month-total {
+  white-space: nowrap;
+}
 .ai-weekdays {
   display: none;
 }
-/* Mobile calendars and large peak sets share the same cells. */
+
+/* The calendar and large peak sets use the same touch targets. */
 .ai-days {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-  gap: 5px;
-  margin: 18px 0 24px;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+  margin-top: 20px;
 }
 .ai-days > * {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  height: 42px;
-  border-radius: 6px;
+  height: 46px;
+  border-radius: 7px;
   position: relative;
   overflow: hidden;
 }
 .ai-days > button {
-  background: var(--soft);
+  background: color-mix(in srgb, var(--month-color) 8%, var(--surface));
 }
 .ai-day-label {
   position: absolute;
@@ -147,6 +207,9 @@ p.ai-detail-note {
   transform: translateY(-50%);
   font-size: 13px;
   color: var(--ink);
+}
+.ai-ranks .ai-day-label {
+  font-size: 12px;
 }
 .ai-empty-day .ai-day-label {
   color: var(--muted);
@@ -158,28 +221,26 @@ p.ai-detail-note {
   background: var(--month-color);
   opacity: 0.28;
 }
-.ai-days [aria-pressed="true"]:not(:focus-visible) {
-  outline: 2px solid var(--month-color);
-  outline-offset: -2px;
+.ai-days [aria-pressed="true"] {
+  background: var(--month-color);
 }
 .ai-days [aria-pressed="true"] .ai-day-label {
-  font-weight: 650;
+  font-weight: 670;
+  color: var(--canvas);
 }
-.ai-days [aria-pressed="true"] i,
-.ai-days button:hover i {
-  opacity: 0.35;
+.ai-days.ai-many button:hover {
+  box-shadow: inset 0 0 0 2px var(--month-color);
 }
-.ai-months [aria-pressed="true"] .ai-month-bar {
-  opacity: 1;
-}
-@media (min-width: 841px) {
+/* A 31-day strip needs 744px for 24px per date. Keep the calendar in the
+   right column on medium screens instead of squeezing the hit targets. */
+@container edition (width >= 89em) {
   .ai-days:not(.ai-many) {
     grid-template-columns: repeat(var(--count), minmax(0, 1fr));
     gap: 0;
-    height: clamp(124px, 17vh, 230px);
-    margin-bottom: 34px;
+    height: clamp(152px, 12vw, 200px);
+    margin: 24px 0 34px;
     border-bottom: 1px solid var(--line);
-    background: linear-gradient(#ffffff10 1px, transparent 1px) 0 0 / 100% 33.333%;
+    background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 33.333%;
   }
   .ai-days:not(.ai-many) > * {
     height: auto;
@@ -189,8 +250,15 @@ p.ai-detail-note {
   }
   .ai-days:not(.ai-many) .ai-day-label {
     top: calc(100% + 8px);
+    line-height: 23px;
     transform: none;
-    color: var(--muted);
+  }
+  .ai-days.ai-ranks:not(.ai-many) {
+    margin-bottom: 54px;
+  }
+  .ai-days.ai-ranks:not(.ai-many) .ai-day-label {
+    transform: translateY(9px) rotate(-52deg);
+    white-space: nowrap;
   }
   .ai-days:not(.ai-many) button::after {
     content: "";
@@ -198,65 +266,87 @@ p.ai-detail-note {
     inset: 0 0 -30px;
   }
   .ai-days:not(.ai-many) i {
-    opacity: 0.68;
-    width: min(50%, 32px);
-    border-radius: 2px 2px 0 0;
-  }
-  .ai-days:not(.ai-many) [aria-pressed="true"]:not(:focus-visible) {
-    outline: none;
+    opacity: 0.82;
+    width: min(44%, 22px);
+    border-radius: 3px 3px 0 0;
+    transition: opacity var(--change);
+    background: linear-gradient(
+      var(--month-color),
+      color-mix(in srgb, var(--month-color) 60%, transparent)
+    );
   }
   .ai-days:not(.ai-many) [aria-pressed="true"] .ai-day-label {
-    color: var(--ink);
+    color: color-mix(in srgb, var(--month-color) 86%, var(--ink));
     text-decoration: underline;
-    text-decoration-color: var(--month-color);
+    text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
   .ai-days:not(.ai-many) [aria-pressed="true"] i,
-  .ai-days:not(.ai-many) button:hover i {
+  .ai-days:not(.ai-many) button:is(:hover, :focus-visible) i {
     opacity: 1;
+    background: var(--month-color);
+  }
+  .ai-days:not(.ai-many) [aria-pressed="true"] {
+    background: color-mix(in srgb, var(--month-color) 9%, transparent);
   }
 }
-@media (max-width: 840px) {
-  .ai-days,
-  .ai-weekdays {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
-    margin: 8px 0;
-  }
-  .ai-weekdays {
-    margin-top: 18px;
-    text-align: center;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .ai-days > :first-child {
-    grid-column-start: var(--start);
-  }
-  .ai-days.ai-ranks {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+@media (min-width: 961px) {
+  .ai-day-detail {
+    grid-area: 1 / 1;
   }
 }
 .ai-day-detail {
-  border-left: 1px solid var(--line);
-  padding-left: 2.5vw;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  scroll-margin-block: 20px;
+}
+.ai-day-detail:focus-visible #daily-summary {
+  outline: 2px solid var(--focus);
+  outline-offset: 5px;
+  border-radius: 5px;
+}
+:where(.ai-day-detail) .ai-minihead small {
+  color: var(--month-color);
+  font-weight: 570;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+:where(.ai-day-detail) .ai-minihead small::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.ai-day-detail .breakdown-link {
+  margin-top: 12px;
+  align-self: start;
+  color: var(--action);
+  font-size: 14px;
+}
+.breakdown-link svg {
+  transition: transform var(--change);
+}
+:where(.edition[data-motion="on"]) .breakdown-link:where(:hover) svg {
+  transform: translate(2px, 2px);
 }
 .ai-exact {
-  font-size: clamp(28px, 2.2vw, 42px);
-  line-height: 1.4;
-  letter-spacing: -0.027em;
-  margin: 18px 0;
+  font-size: min(clamp(34px, 3.8vw, 62px), calc(133cqw / var(--digits)));
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.046em;
+  margin: 18px 0 22px;
   font-variant-numeric: proportional-nums;
   overflow-wrap: anywhere;
 }
-
 .ai-exact small {
-  font-size: 0.5em;
-  font-weight: 470;
+  font-size: max(13px, 0.38em);
+  font-weight: 440;
   color: var(--muted);
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
 }
-
 .ai-day-list,
 .ai-ranking {
   list-style: none;
@@ -280,12 +370,25 @@ p.ai-detail-note {
 .ai-day-list summary::-webkit-details-marker {
   display: none;
 }
+@container (max-width: 455px) {
+  .ai-day-list summary[data-long="true"] {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    gap: 6px 12px;
+  }
+  .ai-day-list summary[data-long="true"] > :is(b, small) {
+    grid-column: 1;
+    text-align: left;
+  }
+  .ai-day-list summary[data-long="true"] svg {
+    grid-area: 1 / 2 / 3;
+  }
+}
 .ai-day-list summary svg {
   color: var(--muted);
 }
 .ai-day-list summary:hover,
 .ai-day-list summary:hover svg {
-  color: var(--mint);
+  color: var(--action);
 }
 .ai-day-list details[open] summary svg {
   transform: rotate(180deg);
@@ -294,7 +397,7 @@ p.ai-detail-note {
   margin: 0 0 18px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #13151a;
+  background: var(--soft);
   font-size: 14px;
 }
 .day-parts div {
@@ -314,6 +417,9 @@ p.ai-detail-note {
   display: block;
   font-size: 13px;
 }
+.ai-day-list summary > small {
+  color: var(--action);
+}
 .ai-day-list span,
 .ai-ranking bdi {
   overflow-wrap: anywhere;
@@ -326,79 +432,170 @@ p.ai-detail-note {
   white-space: nowrap;
 }
 
+/* Keep the plot at full height while its colour fills from the baseline. */
+.edition[data-motion="on"] .report-block[data-entered="true"] {
+  & :is(.ai-month-bar, .ai-days:not(.ai-many) i) {
+    position: relative;
+  }
+  & :is(.ai-month-bar, .ai-days:not(.ai-many) i)::before {
+    content: "";
+    position: absolute;
+    inset: min(2px, 30%) 0 0;
+    border-radius: inherit;
+    background: linear-gradient(var(--canvas) 12%, transparent);
+    opacity: 0.72;
+    transform-origin: top;
+    transform: scaleY(0);
+    animation: daily-fill 460ms var(--ease-out) var(--bar-delay) backwards;
+  }
+}
+.edition[data-motion="on"] {
+  & .ai-months::after {
+    transition:
+      color var(--change),
+      transform var(--reveal);
+  }
+  & .ai-days button {
+    transition: box-shadow var(--change);
+  }
+  & .ai-days button:active {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--month-color) 72%, var(--canvas));
+    transition: none;
+  }
+  & .ai-day-list summary svg {
+    transition: transform var(--change);
+  }
+  & .ai-day-list .day-parts {
+    transition: clip-path var(--change);
+    clip-path: inset(0 0 85% round 10px);
+  }
+  & .ai-day-list details[open] .day-parts {
+    clip-path: inset(0 round 10px);
+  }
+}
+@keyframes daily-fill {
+  from {
+    transform: scaleY(1);
+  }
+}
+
+.ai-months[data-long-labels="true"] [aria-pressed="false"] small {
+  display: none;
+}
 @media (max-width: 1230px) {
-  .ai-daily {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .ai-day-detail {
-    border: 0;
-    border-top: 1px solid var(--line);
-    padding: 20px 0 0;
-  }
-}
-@media (max-width: 1140px) {
-  .ai-months button {
-    padding: 10px 5%;
-    gap: 5px;
-    text-align: center;
-    justify-items: center;
-  }
-  .ai-months i {
-    height: 46px;
-    width: 72%;
-  }
-}
-@media (max-width: 840px) {
-  .ai-months button {
-    font-size: 13px;
-    gap: 6px;
-    color: var(--secondary);
-  }
   .ai-months small {
     display: none;
   }
-  .ai-months i {
-    order: -1;
-    height: 48px;
-    width: 54%;
+  .ai-months button[aria-pressed="true"] small {
+    display: block;
   }
-  .ai-months button:disabled {
+  .ai-months button:first-child small {
+    left: 0;
+    transform: none;
+  }
+  .ai-months button:last-child small {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+@container edition (width < 89em) {
+  .ai-days,
+  .ai-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .ai-weekdays {
+    margin-top: 18px;
+    text-align: center;
     color: var(--muted);
-    opacity: 0.5;
+    font-size: 12px;
+  }
+  .ai-days > :first-child {
+    grid-column-start: var(--start);
+  }
+  .ai-days.ai-ranks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ai-days button:not([aria-pressed="true"])::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    background: var(--month-color);
+    height: 2px;
+  }
+  .ai-days [aria-pressed="true"] i {
+    opacity: 0;
+  }
+}
+@media (max-width: 960px) {
+  .daily-heading,
+  .ai-daily {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+  .ai-months i {
+    height: 120px;
   }
   .ai-months .month-unit {
     display: none;
   }
-  .ai-detail-controls {
-    gap: 8px;
-    margin: 24px 0 18px;
+  .ai-months button {
+    font-size: 13px;
   }
   .ai-detail-note,
   .ai-minihead small {
     font-size: 13px;
   }
   .ai-daily {
-    margin-top: 28px;
-    gap: 18px;
+    margin-top: 20px;
+    padding-top: 22px;
   }
   .ai-minihead h3 {
-    font-size: 16px;
+    font-size: 17px;
   }
   .ai-detail-controls .segments button {
     font-size: 13px;
     padding-inline: 11px;
   }
+  .ai-day-detail {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  .ai-exact {
+    margin: 14px 0 18px;
+    font-size: min(42px, calc(133cqw / var(--digits)));
+  }
+}
+@media (max-width: 720px) {
+  .daily-heading .section-intro {
+    margin-top: 12px;
+  }
+  .daily-heading .story-line {
+    display: block;
+  }
+  .ai-days > * {
+    height: 44px;
+  }
+}
+@media (max-width: 460px) {
+  .ai-days.ai-ranks {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .daily-toolbar {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 380px) {
-  .ai-ranking li,
   .ai-day-list li {
     flex-wrap: wrap;
     gap: 5px 12px;
   }
 
-  .ai-day-list summary,
-  .ai-ranking li {
+  .ai-day-list summary {
     font-size: 13px;
   }
 
@@ -407,6 +604,11 @@ p.ai-detail-note {
   }
 }
 
+@media (max-width: 326px) {
+  .ai-months {
+    margin-inline: -3px;
+  }
+}
 @media (forced-colors: active) {
   .ai-days [aria-pressed="true"],
   .ai-months [aria-pressed="true"] {
@@ -415,32 +617,5 @@ p.ai-detail-note {
   .ai-days i,
   .ai-month-bar {
     background: CanvasText;
-  }
-}
-
-@media (max-width: 327px) {
-  .ai-months {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (min-width: 841px) and (max-width: 998px) {
-  .ai-days:not(.ai-many) {
-    min-width: 744px;
-  }
-  .ai-daily > div:first-child {
-    overflow: auto;
-    padding-block: 5px;
-  }
-}
-.ai-days.ai-ranks.ai-many {
-  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-}
-.ai-days.ai-ranks .ai-day-label {
-  font-size: 12px;
-}
-@media (max-width: 460px) {
-  .ai-days.ai-ranks,
-  .ai-days.ai-ranks.ai-many {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }

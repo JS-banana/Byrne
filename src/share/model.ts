@@ -15,7 +15,12 @@ export const sizes = {
   landscape: { width: 1600, height: 840 },
 }
 
-export type Edition = 'spectrum' | 'paper'
+export type Edition = 'orbit' | 'spectrum' | 'paper'
+
+export function supportsOrbit(report: Report) {
+  return !report.aggregates && !isSparse(report)
+}
+
 export type Format = keyof typeof sizes
 export type Focus = 'total' | 'concentration'
 

@@ -1,7 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
 
-const ids = ['overview', 'daily', 'tools', 'composition', 'words', 'milestones', 'closing']
+const ids = [
+  'overview',
+  'daily',
+  'rhythm',
+  'tools',
+  'composition',
+  'words',
+  'milestones',
+  'closing',
+]
 const selector = ids.map((id) => `[data-report="ai"] #${id}`).join(', ')
 const offlineURL = new URL('../dist/index.html', import.meta.url).href
 
@@ -33,6 +42,20 @@ for (const [target, url] of [
       }
     })
     await page.goto(url)
+    const color = page.locator('meta[name=theme-color]')
+    const scheme = page.locator('meta[name=color-scheme]')
+    await expect(color).toHaveAttribute('content', '#f8f9fc')
+    await expect(scheme).toHaveAttribute('content', 'light')
+    await page.getByRole('button', { name: '切换到深色' }).click()
+    await expect(color).toHaveAttribute('content', '#0a101c')
+    await expect(scheme).toHaveAttribute('content', 'dark')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(10, 16, 28)')
+    await page.getByRole('button', { name: '切换到浅色' }).click()
+    await expect(color).toHaveAttribute('content', '#f8f9fc')
+    await expect(scheme).toHaveAttribute('content', 'light')
+    await expect(page.locator('.mast .solid')).toHaveAccessibleName('生成我的年报')
+    await expect(page.locator('#closing .solid')).toHaveAccessibleName('生成我的年报')
+    await expect(page.locator('.mast [data-action="share"]')).toHaveAccessibleName('示例海报')
     const overview = page.locator('#overview')
     await expect(overview).toContainText(/1\.85\s*亿/)
     await expect(overview).toContainText(/186\s*天/)
@@ -90,8 +113,15 @@ for (const [target, url] of [
     await timeline.press('Escape')
     await expect(timeline).toHaveAttribute('aria-valuetext', /^3月17日，11,486,727/)
     await timeline.press('Enter')
-    await expect(daily).toBeFocused()
-    await expect(daily).toContainText('11,486,727')
+    const detail = daily.locator('#daily-readout')
+    await expect(detail).toBeFocused()
+    await expect(detail.locator('h3')).toHaveText('3月17日')
+    await expect(detail).toContainText('11,486,727')
+    await expect(detail.locator('.ai-exact')).toBeInViewport()
+    await page.keyboard.press('Tab')
+    await expect(detail.locator('summary').first()).toBeFocused()
+    await expect(detail.locator('.ai-exact')).toBeInViewport()
+    await expect(detail.locator('summary').first()).toBeInViewport()
 
     const words = page.locator('#words')
     await words.getByRole('button', { name: /^测试/ }).click()

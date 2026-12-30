@@ -3,7 +3,14 @@ import { test } from 'node:test'
 import type { UsageRow } from '../data/usage.ts'
 import { exampleUsage } from '../example.ts'
 import { reportFor } from '../report.ts'
-import { clipSignature, daySlots, type PosterOptions, posterText, sizes } from './model.ts'
+import {
+  clipSignature,
+  daySlots,
+  type PosterOptions,
+  posterText,
+  sizes,
+  supportsOrbit,
+} from './model.ts'
 
 const options: PosterOptions = { format: 'portrait', daily: true, signature: '', focus: 'total' }
 const row = (date: string, input: number): UsageRow => ({
@@ -18,6 +25,13 @@ const row = (date: string, input: number): UsageRow => ({
   requests: 1,
   unpriced: 0,
   usd: 5678.91,
+})
+
+test('年轮只用于逐日记录足够的报告，跨日汇总与稀疏记录沿用原有风格', () => {
+  const full = reportFor(exampleUsage, 2026)
+  assert.equal(supportsOrbit(full), true)
+  assert.equal(supportsOrbit({ ...full, aggregates: 1 }), false)
+  assert.equal(supportsOrbit({ ...full, days: full.days.slice(0, 2) }), false)
 })
 
 test('两种画幅使用报告数据，示例图标明来源，高峰占比取自报告', () => {

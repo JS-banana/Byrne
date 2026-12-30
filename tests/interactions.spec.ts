@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { expectFlowPainted } from './flow.ts'
+import { checkShortSheet, expectUncovered } from './sheets.ts'
 
 test('跨月高峰切回日历，日期、精确明细与可见位置一致', async ({ page }) => {
   await page.goto('/')
@@ -54,6 +55,7 @@ test('分行对比保留并列和选中月，精读月榜和词频后可跳转�
   await expect(words.locator('h2')).toContainText(text)
   await page.locator('#milestones time[datetime="2026-05-28"]').last().click()
   await expect(page.locator('#daily-readout h3')).toHaveText('5月28日')
+  await expect(page.locator('#daily-readout')).toBeFocused()
   await expect(page.locator('#daily-readout .ai-exact')).toBeInViewport()
 })
 
@@ -87,4 +89,434 @@ test('流线完成叠色，海报切换风格、编辑署名和关闭日图时�
   expect(saved.suggestedFilename()).toContain('paper')
   const bytes = await readFile(await saved.path())
   expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 1600])
+})
+
+test('光谱流动可暂停，系统减少动态时保留静态图与日期操作', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const lights = page.locator('.flow-lights')
+  const sample = () =>
+    lights.evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext('2d')
+      if (!ctx) throw new Error('动画图层不可用')
+      const data = ctx.getImageData(0, 0, el.width, el.height).data
+      let sum = 0
+      for (let i = 3; i < data.length; i += 68) sum += data[i]
+      return sum
+    })
+  const play = page.getByRole('button', { name: '播放年报动效' })
+  await expect(play).toBeVisible()
+  await expectFlowPainted(page)
+  expect(await sample()).toBe(0)
+  await play.click()
+  await expect.poll(sample).toBeGreaterThan(0)
+  const first = await sample()
+  await expect.poll(sample).not.toBe(first)
+  await page.getByRole('button', { name: '暂停年报动效' }).click()
+  await expect(play).toBeVisible()
+  const still = await sample()
+  const slider = page.locator('.flow-scrub')
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^12月31日/)
+  await slider.press('Home')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1月1日/)
+  expect(await sample()).toBe(still)
+})
+
+test('构成、累计图和页尾双海报支持键盘选择及返回', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const composition = page.locator('#composition')
+  const value = composition.locator('.mix-readout')
+  await expect(value).toContainText('62%')
+  const output = composition.getByRole('button', { name: /^输出/ })
+  await output.hover()
+  await expect(value).toHaveText('9%输出')
+  await expect(output).toHaveAttribute('aria-pressed', 'false')
+  await expect(composition.getByRole('button', { name: /^缓存读取/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.mouse.move(0, 0)
+  await expect(value).toContainText('62%')
+  await expect(composition.locator('#mix-definition')).toContainText('复用的上下文')
+  const stack = composition.locator('.mix-figure')
+  await expect(stack.locator('.mix-plate')).toHaveCount(5)
+  const widths = await composition
+    .locator('.mix-row i')
+    .evaluateAll((bars) => bars.map((el) => el.getBoundingClientRect().width))
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1)
+  await stack.press('Enter')
+  await expect(value).toHaveText('5%缓存写入')
+  await expect(stack.locator('[data-active=true] .mix-plate')).toHaveAttribute('data-layer', '3')
+  const input = composition.getByRole('button', { name: /^输入/ })
+  await input.press('Enter')
+  await expect(input).toHaveAttribute('aria-pressed', 'true')
+  await expect(value).toContainText('18%')
+  await input.press('Tab')
+  await expect(value).toContainText('9%')
+  const dates = page.getByRole('slider', { name: '按活跃日查看累计用量' })
+  await dates.press('Home')
+  await expect(dates).toHaveAttribute('aria-valuetext', /^1月1日/)
+  await dates.press('End')
+  await expect(dates).toHaveAttribute('aria-valuetext', /^12月31日，累计 185,000,000/)
+  await dates.hover({ position: { x: 1, y: 10 } })
+  await expect(dates).toHaveAttribute('aria-valuetext', /^12月31日，累计 185,000,000/)
+  await expect(page.locator('.progress-amount time')).toHaveText('截至 12月31日')
+  await dates.press('Escape')
+  await expect(dates).toHaveAttribute('aria-valuetext', /^5月28日，累计 92,582,246/)
+  await dates.press('Enter')
+  await expect(page.locator('#daily-readout h3')).toHaveText('5月28日')
+  await expect(value).toContainText('18%')
+  await page.locator('#closing').scrollIntoViewIfNeeded()
+  const posters = page.getByRole('button', { name: '预览两款年报海报' })
+  await expect(posters).toBeVisible()
+  await posters.press('Enter')
+  await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(posters).toBeFocused()
+})
+
+test('切换光谱形状和配色保留日期、词句与星期选择', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const overview = page.locator('#overview')
+  const slider = overview.getByRole('slider')
+  await expect(page.locator('[data-theme=light]')).toBeVisible()
+  await expect(overview.locator('.orbit')).toBeVisible()
+  await slider.press('Home')
+  await overview.getByRole('button', { name: '切换到流线图' }).click()
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1月1日/)
+  await expect(overview.locator('.flow-tip')).toContainText('1月1日')
+  await expectFlowPainted(page)
+  const words = page.locator('#words')
+  await words.getByRole('button', { name: '换一句' }).click()
+  await expect(words.locator('h2')).toContainText('先别改')
+  await words.getByRole('button', { name: /^设计/ }).click()
+  await expect(words.locator('h2')).toContainText('设计')
+  const rhythm = page.locator('#rhythm')
+  const tuesday = rhythm.getByRole('button', { name: /^周二，活跃/ })
+  await tuesday.click()
+  await expect(rhythm).toContainText('36,471,246')
+  await page.getByRole('button', { name: '切换到深色' }).click()
+  await expect(page.locator('[data-theme=dark]')).toBeVisible()
+  await overview.getByRole('button', { name: '切换到年轮图' }).click()
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1月1日/)
+  await expect(overview.locator('.orbit-core')).toContainText('01 / 01')
+  await expectFlowPainted(page)
+  await expect(tuesday).toHaveAttribute('aria-pressed', 'true')
+  await expect(words.locator('h2')).toContainText('设计')
+  await rhythm.getByRole('button', { name: /^查看3月17日明细/ }).click()
+  await expect(page.locator('#daily-readout h3')).toHaveText('3月17日')
+  await expect(page.locator('#daily-readout')).toBeFocused()
+  await expect(page.locator('#daily-readout .ai-exact')).toBeInViewport()
+})
+
+test('逐月回放联动两张图，手动结束、跳转与关闭动效保留原来的日期', async ({ page }) => {
+  await page.goto('/')
+  const slider = page.locator('.flow-scrub')
+  const stage = page.locator('.flow-visual')
+  const play = page.getByRole('button', { name: '逐月回放' })
+  await slider.press('End')
+  await play.click()
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1月，6,000,000 Tokens/)
+  await expect(slider).toHaveAttribute('aria-valuetext', /^2月，15,000,000 Tokens/)
+  await page.getByRole('button', { name: '切换到流线图' }).click()
+  await expect(stage).toHaveAttribute('data-replay', 'true')
+  await expect(stage.locator('.flow-tip')).toContainText('天有记录')
+  await page.getByRole('button', { name: '结束回放' }).click()
+  await expect(slider).toHaveAttribute('aria-valuetext', /^12月31日/)
+  await play.click()
+  await page.getByRole('button', { name: '暂停年报动效' }).click()
+  await expect(stage).toHaveAttribute('data-replay', 'false')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^12月31日/)
+  await expect(page.locator('.flow-wave')).toHaveCSS('opacity', '1')
+  await page.getByRole('button', { name: '播放年报动效' }).click()
+  await play.click()
+  await page.locator('#words').scrollIntoViewIfNeeded()
+  await expect(slider).toHaveAttribute('aria-valuetext', /^12月31日/)
+  const words = page.locator('#words')
+  await expect(words).toHaveAttribute('data-entered', 'true')
+  await page.locator('.flow-motion').click()
+  await expect(words).toHaveAttribute('data-entered', 'seen')
+  await page.locator('.flow-motion').click()
+  await words.scrollIntoViewIfNeeded()
+  await expect(words).toHaveAttribute('data-entered', 'seen')
+})
+
+test('已选月份优先于指针预览，读数、列头、并列与两项操作始终同步', async ({ page }) => {
+  await page.goto('/')
+  const tools = page.locator('#tools')
+  const headers = tools.locator('.track-months button')
+  const cells = tools.locator('.track-strips').first().locator('button')
+  const values = tools.locator('.track-number strong')
+  const june = headers.nth(5)
+  const november = headers.nth(10)
+  await june.hover()
+  await expect(values).toHaveText(['22', '8', '10'])
+  await november.click()
+  for (const other of [june, cells.nth(5)]) {
+    await other.hover()
+    await expect(values).toHaveText(['8', '8', '2'])
+    await expect(tools.locator('.tracks-captions')).toContainText('11月活跃天数')
+    await expect(november).toHaveAttribute('data-active', 'true')
+    await expect(tools.locator('.track-cell[data-focus=true] i[data-lead=true]')).toHaveCount(2)
+    await expect(tools.getByRole('button', { name: '查看11月明细' })).toBeVisible()
+    await expect(tools.getByRole('button', { name: '11月排名' })).toBeVisible()
+  }
+  await tools.getByRole('button', { name: '11月排名' }).click()
+  const ranking = page.getByRole('dialog')
+  await expect(ranking).toContainText('按活跃天数排序')
+  await expect(ranking.locator('.rank-index')).toHaveText(['1并列', '1并列', '3'])
+  await page.keyboard.press('Escape')
+  await expect(tools.getByRole('button', { name: '11月排名' })).toBeFocused()
+  await cells.nth(5).click()
+  await expect(values).toHaveText(['22', '8', '10'])
+  await expect(tools.locator('.tracks-captions')).toContainText('6月活跃天数')
+  await expect(june).toHaveAttribute('aria-pressed', 'true')
+  await expect(tools.getByRole('button', { name: '查看6月明细' })).toBeVisible()
+  await expect(tools.getByRole('button', { name: '6月排名' })).toBeVisible()
+  await june.press('Escape')
+  await expect(tools.locator('.tracks-captions')).toContainText('全年活跃天数')
+  await november.click()
+  await november.click()
+  await expect(tools.locator('.tracks-captions')).toContainText('全年活跃天数')
+  await november.click()
+  await tools.getByRole('button', { name: '查看全年' }).click()
+  await expect(tools.locator('.tracks-captions')).toContainText('全年活跃天数')
+})
+
+for (const [width, height] of [
+  [320, 568],
+  [844, 390],
+]) {
+  test(`矮屏分享 ${width} × ${height}，首开可下载，焦点不被头尾遮挡`, async ({ page }) => {
+    await checkShortSheet(page, width, height)
+    await page.locator('[data-action=share]').press('Enter')
+    const dialog = page.getByRole('dialog')
+    const last = dialog.getByRole('button', { name: '复制图片' })
+    await expect(last).toBeEnabled()
+    for (const [key, goal] of [
+      ['Tab', last],
+      ['Shift+Tab', dialog.locator('.poster-zoom')],
+    ] as const) {
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press(key)
+        await expectUncovered(dialog.locator(':focus'))
+        if (await goal.evaluate((el) => el === document.activeElement)) break
+      }
+      await expect(goal).toBeFocused()
+    }
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name: '返回设置' }).click()
+    await expect(dialog.locator('.poster-zoom')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name: '关闭分享' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('[data-action=share]')).toBeFocused()
+  })
+}
+
+test('宽屏版心共用一条边线，切换主题不改变图表选择', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const tools = page.locator('#tools')
+  const november = tools.locator('.track-months button').nth(10)
+  const category = page.locator('.mix-row').first()
+  await november.click()
+  await category.click()
+  await page.locator('.theme-toggle').click()
+  await expect(november).toHaveAttribute('aria-pressed', 'true')
+  await expect(tools.locator('.track-number strong')).toHaveText(['8', '8', '2'])
+  await expect(category).toHaveAttribute('aria-pressed', 'true')
+  for (const width of [1440, 1600, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 960 })
+    const edges = await page
+      .locator('.brand, .headline, .report-block, .page-end')
+      .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().left))
+    expect(edges).toHaveLength(10)
+    expect(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1)
+    expect(Math.abs(edges[0] - Math.max(width * 0.055, (width - 1344) / 2))).toBeLessThanOrEqual(1)
+  }
+})
+
+test('图上月份只跳转，明细和工具月份只选中，各组一个 Tab 入口', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  for (const selector of [
+    '.orbit-month',
+    '.flow-months button',
+    '.track-months button',
+    '.ai-months button',
+    '.ai-days button',
+    '.term-bars button',
+  ]) {
+    const group = page.locator(selector)
+    const entry = page.locator(`${selector}[tabindex="0"]`)
+    await expect(entry).toHaveCount(1)
+    await entry.press('Home')
+    await expect(group.first()).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(group.nth(1)).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(group.last()).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(group.nth(-2)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.locator(`${selector}:focus`)).toHaveCount(0)
+  }
+  const months = page.locator('.track-months button')
+  await months.first().press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Space')
+  await expect(months.nth(10)).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Home')
+  await expect(months.first()).toBeFocused()
+  await expect(page.locator('.track-number strong')).toHaveText(['8', '8', '2'])
+  await page.keyboard.press('Enter')
+  await expect(months.first()).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.orbit-month').first().press('End')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#daily')).toBeFocused()
+  const december = page.locator('.ai-months button').last()
+  await expect(december).toHaveAttribute('aria-pressed', 'true')
+  await december.press('ArrowLeft')
+  await expect(december).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Space')
+  await expect(page.locator('.ai-months button').nth(10)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '切换到流线图' }).press('Enter')
+  await expect(page.locator('.wave-axis button[tabindex="0"]')).toHaveCount(1)
+  await page.locator('.wave-axis button').last().press('Home')
+  await page.keyboard.press('Space')
+  await expect(page.locator('#daily')).toBeFocused()
+  await expect(page.locator('.ai-months button').first()).toHaveAttribute('aria-pressed', 'true')
+})
+
+test.describe('Chromium 触控模拟', () => {
+  test.use({ hasTouch: true })
+  test('穿过年轮的纵向滑动可滚动，横拖可锁定，取消后日期不变', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const cursor = page.locator('.flow-scrub')
+    await cursor.tap({ position: { x: 252, y: 100 } })
+    await expect(page.getByRole('button', { name: '回到峰值' })).toBeVisible()
+    const initial = await cursor.getAttribute('aria-valuetext')
+    if (!initial) throw new Error('没有锁定日期')
+    const session = await context.newCDPSession(page)
+    const gesture = async (dx: number, dy: number, cancel = false) => {
+      const rect = await cursor.boundingBox()
+      if (!rect) throw new Error('年轮不可见')
+      const x = rect.x + rect.width * 0.35,
+        y = rect.y + rect.height * 0.25
+      for (let i = 0; i <= 10; i++) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: i === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }],
+        })
+      }
+      await session.send('Input.dispatchTouchEvent', {
+        type: cancel ? 'touchCancel' : 'touchEnd',
+        touchPoints: [],
+      })
+    }
+    await gesture(130, 5, true)
+    await expect(cursor).toHaveAttribute('aria-valuetext', initial)
+    await gesture(130, 5)
+    await expect(cursor).not.toHaveAttribute('aria-valuetext', initial)
+    const moved = await cursor.getAttribute('aria-valuetext')
+    if (!moved) throw new Error('横拖没有锁定日期')
+    const start = await page.evaluate(() => scrollY)
+    await gesture(2, -145)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 50)
+    await expect(cursor).toHaveAttribute('aria-valuetext', moved)
+    await session.detach()
+  })
+})
+
+test('配色不改画稿，重新打开沿用同一报告的署名、风格、画幅和隐私选择', async ({ page }) => {
+  await page.goto('/')
+  const opener = page.locator('[data-action=share]')
+  await opener.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '光谱' }).click()
+  await dialog.getByRole('button', { name: '横版' }).click()
+  await dialog.getByRole('button', { name: '高峰占比' }).click()
+  await dialog.getByLabel('署名', { exact: true }).fill('蓝色河豚')
+  await dialog.getByRole('checkbox').uncheck()
+  const save = async () => {
+    const download = page.waitForEvent('download')
+    await dialog.getByRole('button', { name: /下载 PNG/ }).click()
+    return readFile(await (await download).path())
+  }
+  const prior = await save()
+  await page.keyboard.press('Escape')
+  await page.locator('.theme-toggle').click()
+  await opener.click()
+  for (const name of ['光谱', '横版', '高峰占比']) {
+    await expect(dialog.getByRole('button', { name, pressed: true })).toBeVisible()
+  }
+  await expect(dialog.getByLabel('署名', { exact: true })).toHaveValue('蓝色河豚')
+  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+  await expect(dialog.getByRole('img')).toHaveAttribute('alt', /仅显示汇总数据/)
+  expect((await save()).equals(prior)).toBe(true)
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await opener.click()
+  await expect(dialog.getByLabel('署名', { exact: true })).toHaveValue('')
+  await expect(dialog.getByRole('checkbox')).toBeChecked()
+})
+
+test('预览生成失败后可以重试，重新绘制期间禁止导出过期图片', async ({ page }) => {
+  await page.addInitScript(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = (callback) => {
+      HTMLCanvasElement.prototype.toBlob = encode
+      callback(null)
+    }
+  })
+  await page.goto('/')
+  await page.locator('[data-action=share]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toContainText('预览生成失败')
+  const save = dialog.getByRole('button', { name: /下载 PNG/ })
+  await expect(save).toBeDisabled()
+  await dialog.getByRole('button', { name: '重新生成' }).click()
+  await expect(save).toBeEnabled()
+  const states = await dialog.evaluate((d) => {
+    const button = d.querySelector<HTMLButtonElement>('.poster-download .solid')
+    const previous = d.querySelector<HTMLImageElement>('.poster-frame img')?.src
+    d.querySelector<HTMLInputElement>('input[type=checkbox]')?.click()
+    return Promise.resolve().then(() => ({
+      disabled: button?.disabled,
+      stale: !!previous && d.querySelector<HTMLImageElement>('.poster-frame img')?.src === previous,
+    }))
+  })
+  expect(states).toEqual({ disabled: true, stale: false })
+  await expect(dialog.getByRole('img')).toHaveAttribute('alt', /仅显示汇总数据/)
+  await expect(save).toBeEnabled()
+})
+
+test('首次直接跳到页尾会等待海报就绪，返回页尾或切换视图不重复入场', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#overview')).toHaveAttribute('data-entered', 'seen')
+  const starts = await page.evaluateHandle(() => {
+    const names: string[] = []
+    document.addEventListener('animationstart', (event) => names.push(event.animationName))
+    return names
+  })
+  await page.keyboard.press('End')
+  await expect(page.locator('.poster-pair')).toHaveAttribute('data-ready', 'true')
+  await expect(page.locator('#closing')).toHaveAttribute('data-entered', 'seen')
+  const reveals = () => starts.evaluate((names) => names.filter((n) => n === 'unfold-print').length)
+  expect(await reveals()).toBe(2)
+  await page.getByRole('button', { name: '回到顶部' }).click()
+  await expect(page.locator('#top')).toBeInViewport()
+  await page.locator('.flow-modes button').last().click()
+  await page.locator('.flow-modes button').first().click()
+  await page.locator('#closing').scrollIntoViewIfNeeded()
+  await expect(page.locator('.poster-pair')).toBeInViewport()
+  expect(await reveals()).toBe(2)
+  expect(await starts.evaluate((names) => names.includes('month-arc'))).toBe(false)
+  await starts.dispose()
 })

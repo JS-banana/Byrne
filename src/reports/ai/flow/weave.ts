@@ -15,6 +15,16 @@ export function threadCounts(amounts: number[], count: number) {
   })
 }
 
+export function weaveHeight(x: number, t: number) {
+  const tau = 2 * Math.PI
+  const fold = (t - 0.5) * Math.cos(tau * (x * 1.16 + 0.16)) * 0.53
+  const ribbon =
+    0.13 * Math.sin(tau * (x * 1.72 - 0.59 * t + 0.1)) +
+    0.085 * Math.cos(tau * (x * 0.82 + t * 0.78 - 0.42))
+  const crest = 0.07 * Math.sin(tau * (x * 2.36 + t * 0.42 + 0.2))
+  return 0.48 + fold + ribbon + crest
+}
+
 export function paintWeave(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -27,7 +37,6 @@ export function paintWeave(
   const counts = threadCounts(amounts, threads)
   ctx.save()
   ctx.globalCompositeOperation = paper ? 'multiply' : 'lighter'
-  const tau = 2 * Math.PI
   let index = 0
   for (const [part, count] of counts.entries()) {
     ctx.strokeStyle = colors[part]
@@ -38,12 +47,7 @@ export function paintWeave(
       ctx.beginPath()
       for (let j = 0; j <= 680; j++) {
         const x = j / 680
-        const fold = (t - 0.5) * Math.cos(tau * (x * 1.16 + 0.16)) * 0.53
-        const ribbon =
-          0.13 * Math.sin(tau * (x * 1.72 - 0.59 * t + 0.1)) +
-          0.085 * Math.cos(tau * (x * 0.82 + t * 0.78 - 0.42))
-        const crest = 0.07 * Math.sin(tau * (x * 2.36 + t * 0.42 + 0.2))
-        ctx.lineTo(x * width, (0.48 + fold + ribbon + crest) * height)
+        ctx.lineTo(x * width, weaveHeight(x, t) * height)
       }
       ctx.stroke()
     }
