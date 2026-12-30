@@ -1,36 +1,12 @@
 import type { FlowChart } from './chart.ts'
+import { calendarSpectrum, tintGradient } from './spectrum.ts'
+import { weaveHeight } from './weave.ts'
 
-const spectrum: [number, string][] = [
-  [0, '#6378fe'],
-  [0.1, '#2561fe'],
-  [0.19, '#3feaff'],
-  [0.256, '#40ffcb'],
-  [0.34, '#437cfa'],
-  [0.44, '#5279ff'],
-  [0.51, '#ae88ff'],
-  [0.59, '#684eff'],
-  [0.68, '#7359ff'],
-  [0.751, '#e9568e'],
-  [0.808, '#ff7745'],
-  [0.86, '#ffb355'],
-  [0.91, '#e64555'],
-  [1, '#858aff'],
-]
+const gutter = 0.055
+const span = 1 - 2 * gutter
 
 export function flowGradient(ctx: CanvasRenderingContext2D, width: number, chart?: FlowChart) {
-  let from = 0,
-    to = width
-  if (chart?.calendar.length) {
-    const first = chart.calendar[0].date
-    const year = Number(first.slice(0, 4))
-    const day = 86400000
-    const start = Date.UTC(year, 0, 1)
-    from = (-width * (Date.parse(first) - start)) / (day * chart.calendar.length)
-    to = from + (width * (Date.UTC(year + 1, 0, 1) - start)) / (day * chart.calendar.length)
-  }
-  const color = ctx.createLinearGradient(from, 0, to, 0)
-  for (const [stop, value] of spectrum) color.addColorStop(stop, value)
-  return color
+  return tintGradient(ctx.createLinearGradient(0, 0, width, 0), calendarSpectrum(chart), true)
 }
 
 function sample(chart: FlowChart, values: number[], t: number) {
@@ -41,7 +17,62 @@ function sample(chart: FlowChart, values: number[], t: number) {
 }
 
 export function ridgeHeight(chart: FlowChart, position: number) {
-  return 0.826 - sample(chart, chart.smooth, position) * 0.627
+  return ridgeLevel(sample(chart, chart.smooth, position))
+}
+
+export function ridgeLevel(level: number) {
+  return 0.826 - level * 0.627
+}
+
+function filament(t: number, u: number, s: number, angle: number) {
+  return (
+    u * 0.27 * (0.25 + 0.54 * s + 0.77 * Math.cos(angle + 0.8 * u)) +
+    0.097 * u * Math.sin(27 * t + 4 * u) -
+    0.02 * u
+  )
+}
+
+// Both artwork layers use a translated origin at the start of the calendar.
+function clipFuture(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  chart: FlowChart,
+) {
+  if (chart.available === chart.calendar.length) return
+  const covered = (width * span * chart.available) / chart.calendar.length
+  ctx.beginPath()
+  ctx.rect(-gutter * width, 0, gutter * width + covered, height)
+  ctx.clip()
+}
+
+// Sparse reports use the strands of their token mix instead of a date axis.
+export function paintLights(ctx: CanvasRenderingContext2D, seconds: number) {
+  const { width, height } = ctx.canvas
+  ctx.clearRect(0, 0, width, height)
+  ctx.save()
+  ctx.fillStyle = '#fff'
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 1.5
+  for (let i = 0; i < 540; i++) {
+    const lane = (i * 0.618034) % 1
+    const x = (i * 0.414214 + seconds * (0.032 + 0.09 * ((i * 0.75488) % 1))) % 1
+    const shimmer = (1 + Math.sin(i * 17 + seconds * 2.2)) / 2
+    const size = 1.1 + shimmer ** 2 * 1.9
+    const top = weaveHeight(x, lane) * height
+    ctx.globalAlpha = 0.17 + shimmer * 0.61
+    ctx.fillRect(x * width - size / 2, top - size / 2, size, size)
+    if (i % 6) continue
+    ctx.globalAlpha *= 0.68
+    ctx.beginPath()
+    ctx.moveTo(x * width, top)
+    for (let j = 1; j <= 20; j++) {
+      const tail = x - j * (0.0004 + shimmer * 0.0013)
+      ctx.lineTo(tail * width, weaveHeight(tail, lane) * height)
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 
 // Paint the original full-bleed visual in the caller's local coordinates.
@@ -51,10 +82,9 @@ export function paintRiver(
   width: number,
   height: number,
   chart: FlowChart,
+  preview = false,
 ) {
   if (!chart.available || !chart.calendar[chart.peak].tokens) return
-  const gutter = 0.055
-  const span = 1 - 2 * gutter
   const w = width * span
   const h = height
   const d = w / 1470
@@ -65,14 +95,9 @@ export function paintRiver(
   }
   ctx.save()
   ctx.translate(gutter * width, 0)
-  // Clip before the first future day. A partial year must not extrapolate to December.
-  if (chart.available < chart.calendar.length) {
-    ctx.beginPath()
-    ctx.rect(-gutter * width, 0, gutter * width + (w * chart.available) / chart.calendar.length, h)
-    ctx.clip()
-  }
+  clipFuture(ctx, width, height, chart)
 
-  const columns = Math.min(1110, Math.ceil(w / 2))
+  const columns = Math.min(preview ? 480 : 1110, Math.ceil(w / 2))
   const mid = Array.from({ length: columns + 1 }, (_, j) => {
     const t = (j / columns - gutter) / span
     const y = ridgeHeight(chart, t)
@@ -87,20 +112,18 @@ export function paintRiver(
   // Paint the light field once, without a gradient on every individual
   // stroke. Four levels of headroom preserve the bright intersections.
   const exposure = 4
+  const step = preview ? 5 : 1
   ctx.strokeStyle = '#fff'
 
   function stroke(band: number, u: number, opacity: number, thickness: number, noise = 0) {
     const phase = rand() * 2 * Math.PI
-    ctx.lineWidth = thickness * d
-    ctx.globalAlpha = opacity / exposure
+    ctx.lineWidth = thickness * d * (preview ? 1.5 : 1)
+    ctx.globalAlpha = Math.min(1, (opacity * (preview ? 3 : 1)) / exposure)
     ctx.beginPath()
     for (const { x, t, y, angle, s, depth } of mid) {
       let offset: number
       if (band === 0) {
-        offset =
-          u * 0.27 * (0.25 + 0.54 * s + 0.77 * Math.cos(angle + 0.8 * u)) +
-          0.097 * u * Math.sin(27 * t + 4 * u) -
-          0.02 * u
+        offset = filament(t, u, s, angle)
       } else if (band === 1) {
         offset =
           0.85 -
@@ -119,14 +142,17 @@ export function paintRiver(
     }
     ctx.stroke()
   }
-  for (let i = 0; i <= 140; i++) stroke(1, i / 140 - 0.42, 0.08, 1, 0.002)
-  for (let i = 0; i < 260; i++) stroke(2, rand() * 1.5 - 0.56, 0.07 + rand() * 0.08, 0.65, 0.008)
-  for (let i = 0; i < 215; i++) stroke(0, (i / 215) * 1.65 - 0.6, 0.1 + rand() * 0.18, 0.8, 0.004)
-  for (let i = 0; i < 85; i++) stroke(0, rand() * 1.85 - 0.68, 0.22 + rand() * 0.38, 0.7, 0.014)
-  for (let i = 0; i < 25; i++) stroke(0, rand() * 0.19 - 0.08, 0.26, 0.7, 0.004)
+  for (let i = 0; i <= 140; i += step) stroke(1, i / 140 - 0.42, 0.08, 1, 0.002)
+  for (let i = 0; i < 260; i += step)
+    stroke(2, rand() * 1.5 - 0.56, 0.07 + rand() * 0.08, 0.65, 0.008)
+  for (let i = 0; i < 215; i += step)
+    stroke(0, (i / 215) * 1.65 - 0.6, 0.1 + rand() * 0.18, 0.8, 0.004)
+  for (let i = 0; i < 85; i += step)
+    stroke(0, rand() * 1.85 - 0.68, 0.22 + rand() * 0.38, 0.7, 0.014)
+  for (let i = 0; i < 25; i += step) stroke(0, rand() * 0.19 - 0.08, 0.26, 0.7, 0.004)
 
   ctx.fillStyle = '#fff'
-  for (let i = 0; i < 27000; i++) {
+  for (let i = 0; i < 27000; i += step) {
     const t = (rand() - gutter) / span
     const f = sample(chart, chart.smooth, t)
     const dy = (rand() + rand() + rand() - 1.5) * (0.14 + 0.17 * f)
@@ -159,6 +185,7 @@ export function paintBars(
   index = -1,
   monthOnly = false,
   ink?: string,
+  selectedInk?: string,
 ) {
   const { calendar, available, peak } = chart
   const selected = calendar[index]
@@ -166,9 +193,10 @@ export function paintBars(
   const max = calendar[peak].tokens
   const tick = height * 0.014
   ctx.save()
-  ctx.fillStyle = ink ?? flowGradient(ctx, width, chart)
+  const fill = ink ?? flowGradient(ctx, width, chart)
   for (let i = 0; i < available; i++) {
     const day = calendar[i]
+    ctx.fillStyle = selectedInk && i === index && !monthOnly ? selectedInk : fill
     if (!day.tokens) {
       if (calendar.length <= 31) {
         ctx.globalAlpha = 0.32
@@ -181,13 +209,6 @@ export function paintBars(
     ctx.globalAlpha = dim ? (monthOnly ? 0.28 : 0.93) : 1
     const barWidth = Math.min(step * 0.78, height * 0.26)
     ctx.fillRect((i + 0.5) * step - barWidth / 2, height - h, barWidth, h)
-  }
-  if (selected?.tokens && !monthOnly) {
-    const h = Math.max(tick * 1.8, height * Math.sqrt(selected.tokens / max))
-    ctx.globalAlpha = 1
-    ctx.fillStyle = '#fff'
-    const barWidth = Math.min(step * 0.8, height * 0.26)
-    ctx.fillRect((index + 0.5) * step - barWidth / 2, height - h, barWidth, h)
   }
   ctx.restore()
 }
