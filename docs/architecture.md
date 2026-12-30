@@ -12,7 +12,7 @@
 | 浏览器选文件、拖入原始记录、Worker 分析      | [本机启动器](../scripts/launcher.ts) 调用已安装工具或接收标准输入，[session](../src/session) 校验交接                           | 移除网页采集路径。旧格式解析兼容性保留在数据层和测试中，未暴露为文件入口   |
 | 多份演示脚本各自定义数字                     | [data](../src/data) 校验输入，[reportFor](../src/report.ts) 负责年、月、日与分类聚合，[language](../src/language.ts) 处理词句   | 原有统计和边界测试继续复用，虚构数据只在 [example](../src/example.ts) 生成 |
 | 只适用于样例的图形与文案                     | [flow](../src/reports/ai/flow) 计算日期轴和绘图，[details](../src/reports/ai/details) 负责每日与排名                            | 宽窄屏共用视图数据。趋势、对比、事件和单位按输入计算                       |
-| 旧海报与词云导出                             | [share](../src/share) 按可见范围生成文案和图形，再编码两种风格的 PNG                                                            | 先裁剪字段再绘制。预览与下载使用同一份 Blob，修改隐私选项立即废弃旧预览    |
+| 旧海报与词云导出                             | [share](../src/share) 按可见范围生成文案和图形，再编码年轮、光谱或纸本 PNG                                                      | 先裁剪字段再绘制。预览与下载使用同一份 Blob，修改隐私选项立即废弃旧预览    |
 | 项目配置分散                                 | [package.json](../package.json)、[Biome](../biome.json)、[Git 钩子](../.githooks/commit-msg)、[CI](../.github/workflows/ci.yml) | 本地与 CI 使用相同的检查脚本                                               |
 
 本机保留迁移前源码、配置、测试与旧截图快照 `docs/archive/return-yearbook-0.2.0.tar.gz`，以及历轮视觉评审 `docs/proposal/`。两者由 Git 忽略，构建、测试与当前文档均可脱离它们。要查旧版时解压到新目录，避免覆盖工作区。
@@ -29,8 +29,8 @@ Next 静态示例    src/app/page.tsx → Example → App
 
 - **公开示例**由 Next 静态导出。演示用词构建时计算一次，避免客户端分词差异。正式构建不嵌入任何用户数据。开发入口仅用于调试。
 - **本机报告**有两个启动入口。[源码入口](../scripts/open-report.mjs)读本地离线构建，[独立入口](../scripts/portable.mjs)携带同一份离线 HTML。两者共享参数、校验、采集与会话逻辑，通过一次性的本机响应传递，接收端再次校验并移除数据节点。直接双击未填充的离线版可看示例。错误的交接必须提示失败。结束查看卸载本次报告。
-- **依赖方向**为入口组装数据和 UI，展示组件读取聚合结果，统计函数与协议不依赖 React。Node 文件访问仅在启动端执行。[通用控件](../src/ui.tsx) 只负责焦点和对话框。[品牌](../src/brand.ts) 与 [基础样式](../src/style.css) 由两端共享，领域样式放在各自模块。
-- **状态归属**为 App 管理当前对话框，AiReport 只在多个区段间共享日期和比较对象。比较指标、词句选择和分享设置由对应组件管理。切换局部筛选不会重挂整份报告。日期和明细不写入搜索参数。
+- **依赖方向**为入口组装数据和 UI，展示组件读取聚合结果，统计函数与协议不依赖 React。Node 文件访问仅在启动端执行。[通用控件](../src/ui.tsx) 负责定位、键盘组与对话框。月份组内移动焦点和执行操作分离，明确的日期跳转聚焦读数，单独指定月份时聚焦每日区。[品牌](../src/brand.ts) 与 [基础样式](../src/style.css) 由两端共享，领域样式放在各自模块。
+- **状态归属**为 App 管理当前对话框，AiReport 只在多个区段间共享日期和比较对象。配色与[动效开关](../src/motion.ts)由 App 控制，年轮和流线共用 Flow 的日期状态。两个入口初始均为浅色，App 在深色模式按 CSS 画布同步主题元信息，卸载时还原。逐月回放临时覆盖读数，保留原先锁定的日期。[动画层](../src/reports/ai/flow/FlowArt.tsx)复用基于日期的[投影](../src/reports/ai/flow/ribbons.ts)，静态底图和导出不依赖动画时钟。[年轮画布](../src/reports/ai/flow/orbit.ts)的底图也用于分享。[用量构成](../src/reports/ai/Composition.tsx)与明细列表共用五项真实计数。[分层算法](../src/reports/ai/composition.ts)把非零计数换算成厚度，展示百分比的四舍五入不影响绘图。[一周节奏](../src/reports/ai/Rhythm.tsx)从[星期统计](../src/reports/ai/rhythm.ts)得到七行日历。[公历光谱](../src/reports/ai/flow/spectrum.ts)按来源日期裁切色带，再由年轮、流线和转场投影。隐藏日图时使用与日期无关的固定色带。比较指标、词句选择和分享设置由对应组件管理。分享面板关闭后只在当前 React 树中保留设置，卸载绘制组件并撤销 Blob URL。切换局部筛选不会重挂整份报告。日期和明细不写入搜索参数。
 
 ## 从构建到首次运行
 
@@ -68,5 +68,7 @@ Next 静态示例    src/app/page.tsx → Example → App
 | `pnpm test:build`                    | 单独复查同一次完整构建生成的 `dist/`、`.yearbook/` 与 `out/`               |
 | `pnpm test:e2e` / `pnpm test:webkit` | 依次使用现有构建做 Chromium 或移动 WebKit 回归，两者都需要空闲的 4178 端口 |
 | `pnpm check`                         | 依次运行 check:fast、build 和 test:e2e。WebKit 在同一构建上单独执行        |
+
+[区间测试](../tests/periods.spec.ts)用合成摘要检查单月画布、首尾短月、空月、零值和长型号。[短屏检查](../tests/sheets.ts)复用于 Chromium 和移动 WebKit，核实按钮上下两端均能命中、放大后实际尺寸增加、返回与关闭分别恢复焦点。全页交互见[浏览器回归](../tests/interactions.spec.ts)。
 
 **交付与回退**　静态站从域名根目录提供同一次构建的完整 `out/`，保留 `byrne.mjs` 和内联脚本原文以匹配 [构建策略](../scripts/seal.mjs)。离线版只需 `dist/index.html`。公开站和离线版均限制脚本连接，未来发布服务需要单独设计权限边界。发布时记录提交、摘要版本、启动器和静态产物。兼容时恢复上一个构建，协议变化时连同启动器一起回退并在本机重新生成。
